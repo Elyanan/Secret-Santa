@@ -1,0 +1,107 @@
+import { z } from "zod";
+import { GRADES, requiresSection } from "@/lib/types";
+import { isValidEthiopianPhone } from "@/lib/utils";
+
+const gradeSchema = z.enum(
+  GRADES as [string, ...string[]],
+  { errorMap: () => ({ message: "Please select a grade" }) },
+);
+
+/**
+ * Checkout form schema. Gift recipients are not collected (the recipient
+ * stays anonymous) and no transaction reference is asked — the administrator
+ * verifies payment from the uploaded receipt. Section is required only for
+ * Grade 9 purchasers (mirrors create_order in the database).
+ */
+export const checkoutSchema = z.object({
+  purchaser: z
+    .object({
+      fullName: z
+        .string()
+        .trim()
+        .min(2, "Please enter your full name")
+        .max(80, "That name is too long"),
+      grade: gradeSchema,
+      section: z.string().trim().max(40, "That section is too long").optional(),
+      phone: z
+        .string()
+        .trim()
+        .min(1, "Please enter your phone number")
+        .refine(isValidEthiopianPhone, "Enter a valid Ethiopian phone number"),
+    })
+    .superRefine((p, ctx) => {
+      if (requiresSection(p.grade) && !p.section?.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["section"],
+          message: "Please enter your section",
+        });
+      }
+    }),
+  giftWrap: z.boolean(),
+  message: z.string().trim().max(280, "Message is too long").optional(),
+  paymentMethod: z.enum(["Telebirr", "CBE"], {
+    errorMap: () => ({ message: "Please choose a payment method" }),
+  }),
+});
+
+export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
+
+// Accepted receipt file types and max size. Checked in the browser for fast
+// feedback, and again on the server (/api/receipts) by file signature.
+export const ACCEPTED_RECEIPT_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "application/pdf",
+];
+export const ACCEPTED_RECEIPT_EXT = ".jpg,.jpeg,.png,.pdf";
+export const MAX_RECEIPT_BYTES = 8 * 1024 * 1024; // 8 MB
+
+export function validateReceiptFile(file: File): string | null {
+  const nameOk = /\.(jpe?g|png|pdf)$/i.test(file.name);
+  const typeOk =
+    ACCEPTED_RECEIPT_TYPES.includes(file.type) || (file.type === "" && nameOk);
+  if (!typeOk || !nameOk) {
+    return "Please upload a JPG, JPEG, PNG or PDF file.";
+  }
+  if (file.size > MAX_RECEIPT_BYTES) {
+    return "File is too large. Maximum size is 8 MB.";
+  }
+  return null;
+}
+
+// --- Admin: product form -------------------------------------------------
+import { PRODUCT_CATEGORIES } from "@/lib/types";
+
+export const productFormSchema = z.object({
+  name: z.string().trim().min(2, "Enter a product name").max(80),
+  category: z.enum(PRODUCT_CATEGORIES as [string, ...string[]], {
+    errorMap: () => ({ message: "Choose a category" }),
+  }),
+  price: z
+    .number({ invalid_type_error: "Enter a price" })
+    .positive("Price must be greater than 0")
+    .max(1_000_000, "That price looks too high"),
+  cost: z
+    .number({ invalid_type_error: "Enter a valid cost" })
+    .min(0, "Cost cannot be negative")
+    .max(1_000_000)
+    .optional(),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Add a short description (at least 10 characters)")
+    .max(600),
+  image: z.string().trim().optional(),
+  available: z.boolean(),
+  published: z.boolean(),
+});
+
+export type ProductFormValues = z.infer<typeof productFormSchema>;
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
