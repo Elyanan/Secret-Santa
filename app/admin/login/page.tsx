@@ -69,7 +69,7 @@ function LoginForm() {
   return (
     <div className="rounded-2xl bg-ivory p-7 text-charcoal shadow-lift">
       <h1 className="font-serif text-2xl font-light text-forest-deep">Sign in</h1>
-      <p className="mt-1 text-sm text-charcoal/55">Manage products, orders and payments.</p>
+      <p className="mt-1 text-sm text-charcoal/75">Manage products, orders and payments.</p>
 
       {error && (
         <div
@@ -109,7 +109,7 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-charcoal/50">
+      <p className="mt-5 text-center text-xs text-charcoal/75">
         Administrator access only. Accounts are created by the site owner — there is no public
         registration.
       </p>
@@ -136,7 +136,7 @@ export default function AdminLoginPage() {
           </Suspense>
 
           <div className="mt-6 text-center">
-            <Link href="/" className="text-sm text-ivory/55 transition-colors hover:text-champagne">
+            <Link href="/" className="text-sm text-ivory/85 transition-colors hover:text-champagne">
               ← Back to storefront
             </Link>
           </div>

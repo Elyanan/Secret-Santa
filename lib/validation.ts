@@ -38,7 +38,6 @@ export const checkoutSchema = z.object({
         });
       }
     }),
-  giftWrap: z.boolean(),
   message: z.string().trim().max(280, "Message is too long").optional(),
   paymentMethod: z.enum(["Telebirr", "CBE"], {
     errorMap: () => ({ message: "Please choose a payment method" }),
@@ -56,7 +55,10 @@ export const ACCEPTED_RECEIPT_TYPES = [
   "application/pdf",
 ];
 export const ACCEPTED_RECEIPT_EXT = ".jpg,.jpeg,.png,.pdf";
-export const MAX_RECEIPT_BYTES = 8 * 1024 * 1024; // 8 MB
+/** Largest file sent to the server (the host rejects requests over 4.5 MB). */
+export const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
+/** Largest photo accepted for resizing in the browser before upload. */
+export const MAX_RECEIPT_PHOTO_BYTES = 20 * 1024 * 1024;
 
 export function validateReceiptFile(file: File): string | null {
   const nameOk = /\.(jpe?g|png|pdf)$/i.test(file.name);
@@ -65,8 +67,13 @@ export function validateReceiptFile(file: File): string | null {
   if (!typeOk || !nameOk) {
     return "Please upload a JPG, JPEG, PNG or PDF file.";
   }
-  if (file.size > MAX_RECEIPT_BYTES) {
-    return "File is too large. Maximum size is 8 MB.";
+  if (file.size === 0) return "That file is empty. Please choose another one.";
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  if (isPdf && file.size > MAX_RECEIPT_BYTES) {
+    return "That PDF is too large (maximum 4 MB). A screenshot of the receipt works too.";
+  }
+  if (file.size > MAX_RECEIPT_PHOTO_BYTES) {
+    return "That picture is too large (maximum 20 MB).";
   }
   return null;
 }

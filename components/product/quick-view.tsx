@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, ShoppingBag, Shuffle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ShoppingBag, WandSparkles } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { ProductImage } from "./product-image";
+import { SurpriseReveal } from "./surprise-reveal";
 import { useCart } from "@/components/cart/cart-context";
+import { flyToCart } from "@/lib/fly-to-cart";
 import { formatETB } from "@/lib/money";
 
 export function QuickView({
   product,
   related,
   open,
+  surpriseRound = 0,
   onClose,
   onSelectRelated,
   onSurpriseAgain,
@@ -22,114 +24,117 @@ export function QuickView({
   product: Product | null;
   related: Product[];
   open: boolean;
+  /** Changes with every surprise, to replay the short reveal. */
+  surpriseRound?: number;
   onClose: () => void;
   onSelectRelated: (product: Product) => void;
-  /** When provided, shows a "Surprise me again" action (Surprise Me flow). */
+  /** When provided, shows "Surprise me again" (Surprise Me flow). */
   onSurpriseAgain?: () => void;
 }) {
   const { addItem, openCart } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const picture = useRef<HTMLDivElement>(null);
+  const timer = useRef<number>();
 
-  // Reset quantity whenever a different product is shown.
+  // Start fresh whenever a different product is shown.
   useEffect(() => {
     setQuantity(1);
     setAdded(false);
-  }, [product?.id]);
+  }, [product?.id, open]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   if (!product) return null;
 
   const handleAdd = () => {
     addItem(product, quantity);
+    flyToCart(picture.current);
     setAdded(true);
-    window.setTimeout(() => setAdded(false), 1600);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setAdded(false), 1600);
   };
 
   return (
     <Dialog open={open} onClose={onClose} label={product.name} size="xl">
       <div className="grid md:grid-cols-2">
-        {/* Image */}
-        <div className="bg-ivory-warm">
+        <div ref={picture} className="relative">
           <ProductImage
+            key={product.id}
             product={product}
             priority
-            className="aspect-square w-full md:aspect-auto md:h-full md:min-h-[460px]"
+            sizes="(min-width: 768px) 448px, 100vw"
+            className="aspect-[5/4] w-full animate-fade-in md:aspect-auto md:h-full md:min-h-[480px]"
           />
+          {onSurpriseAgain && <SurpriseReveal key={surpriseRound} />}
         </div>
 
-        {/* Details */}
-        <div className="flex flex-col p-6 sm:p-8">
-          <Badge tone="champagne" className="w-fit">
-            {product.category}
-          </Badge>
-          <h2 className="mt-4 font-serif text-2xl font-light leading-tight text-forest-deep sm:text-3xl">
-            {product.name}
-          </h2>
-          <p className="mt-3 text-xl font-semibold tabular-nums text-charcoal">
-            {formatETB(product.price)}
-          </p>
-          <p className="mt-5 text-sm leading-relaxed text-charcoal/65">
-            {product.description}
-          </p>
+        <div className="flex flex-col p-5 sm:p-8 md:pt-14">
+          {onSurpriseAgain && (
+            <p className="mb-2 flex items-center gap-2 font-semibold text-cranberry">
+              <WandSparkles className="h-4 w-4" aria-hidden /> Santa picked this one for you
+            </p>
+          )}
+          <p className="text-champagne-dark">{product.category}</p>
+          <h2 className="mt-1 font-serif text-3xl leading-tight text-forest-deep sm:text-4xl">{product.name}</h2>
+          <p className="mt-3 text-2xl font-bold tabular-nums text-charcoal">{formatETB(product.price)}</p>
+          <p className="mt-4 leading-relaxed text-charcoal/80">{product.description}</p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <QuantityStepper value={quantity} onChange={setQuantity} />
-            <Button onClick={handleAdd} className="min-w-[160px]">
+            <Button variant="festive" onClick={handleAdd} className="min-w-[10.5rem] flex-1">
               {added ? (
                 <>
-                  <Check className="h-4 w-4" aria-hidden /> Added
+                  <Check className="pop h-4 w-4" aria-hidden /> Added
                 </>
               ) : (
                 <>
-                  <ShoppingBag className="h-4 w-4" aria-hidden /> Add to Cart
+                  <ShoppingBag className="h-4 w-4" aria-hidden /> Add to cart
                 </>
               )}
             </Button>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="mt-3 flex flex-wrap items-center gap-x-5">
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 openCart();
               }}
-              className="text-sm text-forest underline-offset-4 hover:underline"
+              className="min-h-11 font-semibold text-forest underline-offset-4 hover:underline"
             >
               View cart
             </button>
             {onSurpriseAgain && (
               <button
+                type="button"
                 onClick={onSurpriseAgain}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-cranberry underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-cranberry underline-offset-4 hover:underline"
               >
-                <Shuffle className="h-3.5 w-3.5" aria-hidden />
-                Surprise me again
+                <WandSparkles className="h-4 w-4" aria-hidden /> Surprise me again
               </button>
             )}
           </div>
 
-          {/* Related gifts */}
           {related.length > 0 && (
-            <div className="mt-8 border-t hairline pt-6">
-              <p className="eyebrow mb-4">Related gifts</p>
-              <div className="grid grid-cols-3 gap-3">
+            <div className="mt-6 border-t border-champagne/40 pt-5">
+              <h3 className="font-semibold">You might also like</h3>
+              <div className="mt-3 grid grid-cols-3 gap-3">
                 {related.slice(0, 3).map((rel) => (
                   <button
                     key={rel.id}
+                    type="button"
                     onClick={() => onSelectRelated(rel)}
                     className="group text-left"
-                    aria-label={`View ${rel.name}`}
+                    aria-label={`View ${rel.name}, ${formatETB(rel.price)}`}
                   >
                     <ProductImage
                       product={rel}
-                      className="aspect-square w-full rounded-lg border border-charcoal/8 transition-transform duration-300 group-hover:scale-[1.03]"
+                      thumb
+                      className="aspect-square w-full rounded-xl"
+                      imageClassName="transition-transform duration-300 group-hover:scale-105"
                     />
-                    <p className="mt-2 truncate text-xs font-medium text-charcoal">
-                      {rel.name}
-                    </p>
-                    <p className="text-xs tabular-nums text-charcoal/55">
-                      {formatETB(rel.price)}
-                    </p>
+                    <span className="mt-1.5 line-clamp-2 block text-sm font-medium leading-snug">{rel.name}</span>
                   </button>
                 ))}
               </div>

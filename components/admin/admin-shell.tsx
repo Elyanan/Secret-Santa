@@ -48,14 +48,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const accountBlock = (
     <div className="space-y-3">
       {identity && (
-        <p className="truncate text-xs text-ivory/60" title={identity.email}>
+        <p className="truncate text-xs text-ivory/85" title={identity.email}>
           Signed in as <span className="text-ivory/85">{identity.email}</span>
         </p>
       )}
       <button
         onClick={handleSignOut}
         disabled={signingOut}
-        className="flex items-center gap-2 text-xs font-medium text-ivory/70 transition-colors hover:text-champagne disabled:opacity-50"
+        className="flex items-center gap-2 text-xs font-medium text-ivory/85 transition-colors hover:text-champagne disabled:opacity-50"
       >
         {signingOut ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -64,7 +64,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         )}
         Sign out
       </button>
-      <Link href="/" className="block text-xs text-ivory/50 transition-colors hover:text-champagne">
+      <Link href="/" className="block text-xs text-ivory/85 transition-colors hover:text-champagne">
         ← Back to storefront
       </Link>
     </div>
@@ -73,7 +73,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   let content: React.ReactNode = children;
   if (status === "loading") {
     content = (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-charcoal/55" role="status">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-charcoal/75" role="status">
         <Loader2 className="h-6 w-6 animate-spin text-forest" aria-hidden />
         <p className="text-sm">Loading dashboard…</p>
       </div>
@@ -83,7 +83,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto mt-16 max-w-md rounded-2xl border border-cranberry/20 bg-white p-8 text-center">
         <AlertTriangle className="mx-auto h-8 w-8 text-cranberry" aria-hidden />
         <h1 className="mt-4 font-serif text-xl text-forest-deep">We couldn&rsquo;t load the dashboard</h1>
-        <p className="mt-2 text-sm text-charcoal/60">{loadError}</p>
+        <p className="mt-2 text-sm text-charcoal/75">{loadError}</p>
         <Button className="mt-6" onClick={() => void refresh()}>Try again</Button>
       </div>
     );
@@ -106,7 +106,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
               active
                 ? "bg-forest text-ivory"
-                : "text-ivory/70 hover:bg-ivory/10 hover:text-ivory",
+                : "text-ivory/85 hover:bg-ivory/10 hover:text-ivory",
             )}
           >
             <item.icon className="h-4 w-4" aria-hidden />
@@ -133,7 +133,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-charcoal/10 bg-forest-deep px-4 py-3 lg:hidden">
-        <Wordmark tone="light" showAcademy={false} />
+        <Wordmark tone="light" />
         <button
           onClick={() => setMenuOpen(true)}
           aria-label="Open admin menu"

@@ -30,14 +30,18 @@ export function Field({
         className="block text-sm font-medium text-charcoal"
       >
         {label}
-        {required && <span className="ml-0.5 text-cranberry">*</span>}
+        {required && (
+          <span className="ml-0.5 text-cranberry" aria-hidden>
+            *
+          </span>
+        )}
       </label>
       {children}
       {hint && !error && (
-        <p className="text-xs text-charcoal/55">{hint}</p>
+        <p className="text-sm text-charcoal/75">{hint}</p>
       )}
       {error && (
-        <p className="text-xs font-medium text-cranberry" role="alert">
+        <p className="text-sm font-medium text-cranberry" role="alert" id={htmlFor ? `${htmlFor}-error` : undefined}>
           {error}
         </p>
       )}
@@ -46,7 +50,7 @@ export function Field({
 }
 
 const baseControl =
-  "w-full rounded-lg border bg-white/70 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-charcoal/40 transition-colors focus:border-forest focus:bg-white focus:outline-none focus:ring-2 focus:ring-champagne/40 disabled:opacity-60";
+  "w-full min-h-11 rounded-xl border bg-white px-3.5 py-2.5 text-base text-charcoal sm:text-[0.95rem] placeholder:text-charcoal/60 transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-champagne/60 disabled:opacity-60";
 
 export const Input = forwardRef<
   HTMLInputElement,
@@ -54,9 +58,11 @@ export const Input = forwardRef<
 >(({ className, invalid, ...props }, ref) => (
   <input
     ref={ref}
+    aria-invalid={invalid || undefined}
+    aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
     className={cn(
       baseControl,
-      invalid ? "border-cranberry/60" : "border-charcoal/15",
+      invalid ? "border-cranberry" : "border-charcoal/25",
       className,
     )}
     {...props}
@@ -70,10 +76,12 @@ export const Textarea = forwardRef<
 >(({ className, invalid, ...props }, ref) => (
   <textarea
     ref={ref}
+    aria-invalid={invalid || undefined}
+    aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
     className={cn(
       baseControl,
       "min-h-[96px] resize-y",
-      invalid ? "border-cranberry/60" : "border-charcoal/15",
+      invalid ? "border-cranberry" : "border-charcoal/25",
       className,
     )}
     {...props}
@@ -87,10 +95,12 @@ export const Select = forwardRef<
 >(({ className, invalid, children, ...props }, ref) => (
   <select
     ref={ref}
+    aria-invalid={invalid || undefined}
+    aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
     className={cn(
       baseControl,
       "appearance-none bg-[length:1.1rem] bg-[right_0.9rem_center] bg-no-repeat pr-10",
-      invalid ? "border-cranberry/60" : "border-charcoal/15",
+      invalid ? "border-cranberry" : "border-charcoal/25",
       className,
     )}
     style={{
@@ -123,19 +133,19 @@ export function CheckboxRow({
   return (
     <label
       htmlFor={id}
-      className="flex cursor-pointer items-start gap-3 rounded-lg border border-charcoal/12 bg-white/50 p-3.5 transition-colors hover:border-forest/40"
+      className="flex cursor-pointer items-start gap-3 rounded-xl border border-charcoal/20 bg-white p-3.5 transition-colors hover:border-forest/40"
     >
       <input
         id={id}
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-4 w-4 shrink-0 accent-forest"
+        className="mt-0.5 h-5 w-5 shrink-0 accent-forest"
       />
       <span className="min-w-0">
         <span className="block text-sm font-medium text-charcoal">{label}</span>
         {description && (
-          <span className="mt-0.5 block text-xs text-charcoal/55">
+          <span className="mt-0.5 block text-sm text-charcoal/75">
             {description}
           </span>
         )}

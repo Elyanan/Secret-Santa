@@ -95,7 +95,7 @@ export default function AdminOverviewPage() {
             <p className="mt-3 font-serif text-3xl font-light text-forest-deep">
               {card.value}
             </p>
-            <p className="mt-0.5 text-xs text-charcoal/55">{card.label}</p>
+            <p className="mt-0.5 text-xs text-charcoal/75">{card.label}</p>
           </div>
         ))}
 
@@ -113,7 +113,7 @@ export default function AdminOverviewPage() {
             </div>
             <Link
               href="/admin/finance"
-              className="hidden items-center gap-1 text-sm text-ivory/70 hover:text-champagne sm:flex"
+              className="hidden items-center gap-1 text-sm text-ivory/85 hover:text-champagne sm:flex"
             >
               Finance <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
@@ -135,7 +135,7 @@ export default function AdminOverviewPage() {
           </Link>
         </div>
         {recent.length === 0 && (
-          <p className="py-6 text-center text-sm text-charcoal/50">No orders yet.</p>
+          <p className="py-6 text-center text-sm text-charcoal/75">No orders yet.</p>
         )}
         <ul className="divide-y hairline">
           {recent.map((o) => (
@@ -146,11 +146,11 @@ export default function AdminOverviewPage() {
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-charcoal">
                   {o.reference}
-                  <span className="ml-2 font-normal text-charcoal/55">
+                  <span className="ml-2 font-normal text-charcoal/75">
                     {o.purchaser.fullName}
                   </span>
                 </p>
-                <p className="text-xs text-charcoal/45">
+                <p className="text-xs text-charcoal/75">
                   {formatDate(o.submittedAt)} · {o.items.length} item
                   {o.items.length > 1 ? "s" : ""}
                 </p>
@@ -213,9 +213,9 @@ function QuickLink({
         <span className="block text-sm font-semibold text-charcoal">
           {title}
         </span>
-        <span className="mt-0.5 block text-xs text-charcoal/55">{body}</span>
+        <span className="mt-0.5 block text-xs text-charcoal/75">{body}</span>
       </span>
-      <ArrowRight className="ml-auto h-4 w-4 text-charcoal/30 transition-colors group-hover:text-forest" aria-hidden />
+      <ArrowRight className="ml-auto h-4 w-4 text-charcoal/75 transition-colors group-hover:text-forest" aria-hidden />
     </Link>
   );
 }

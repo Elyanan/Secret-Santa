@@ -48,7 +48,7 @@ export default function AdminFulfillmentPage() {
         description="Track and update each order's progress toward delivery."
       />
       <DemoNote />
-      <p className="mb-6 text-sm text-charcoal/60">
+      <p className="mb-6 text-sm text-charcoal/75">
         Only valid next steps are offered. Gifts can be prepared, marked ready or delivered only
         after the payment is confirmed. Payment stages change automatically when you approve or
         reject a payment.
@@ -61,13 +61,13 @@ export default function AdminFulfillmentPage() {
             <section key={status}>
               <div className="mb-3 flex items-center gap-2">
                 <FulfillmentBadge status={status} />
-                <span className="text-sm text-charcoal/45">
+                <span className="text-sm text-charcoal/75">
                   {group.length} {group.length === 1 ? "order" : "orders"}
                 </span>
               </div>
 
               {group.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-charcoal/15 px-4 py-3 text-sm text-charcoal/40">
+                <p className="rounded-xl border border-dashed border-charcoal/15 px-4 py-3 text-sm text-charcoal/75">
                   No orders at this stage.
                 </p>
               ) : (
@@ -84,13 +84,16 @@ export default function AdminFulfillmentPage() {
                         <p className="font-medium text-forest-deep hover:underline">
                           {o.reference}
                         </p>
-                        <p className="mt-0.5 text-xs text-charcoal/55">
+                        <p className="mt-0.5 text-xs text-charcoal/75">
                           {o.purchaser.fullName} · {o.purchaser.grade}
                           {o.purchaser.section ? ` · Section ${o.purchaser.section}` : ""}
                         </p>
-                        <p className="mt-0.5 text-xs text-charcoal/45">
+                        <p className="mt-0.5 text-xs text-charcoal/75">
                           {o.items.length} item
                           {o.items.length > 1 ? "s" : ""} · {formatETB(o.total)}
+                          {o.customization.giftWrap && (
+                            <strong className="ml-1 text-cranberry">· Gift wrap</strong>
+                          )}
                         </p>
                       </button>
                       <div className="mt-3">
@@ -112,10 +115,10 @@ export default function AdminFulfillmentPage() {
                             ))}
                           </Select>
                         ) : (
-                          <p className="text-xs text-charcoal/45">No further changes possible.</p>
+                          <p className="text-xs text-charcoal/75">No further changes possible.</p>
                         )}
                         {savingId === o.id && (
-                          <p className="mt-1 text-[0.7rem] text-charcoal/45" role="status">Saving…</p>
+                          <p className="mt-1 text-[0.7rem] text-charcoal/75" role="status">Saving…</p>
                         )}
                       </div>
                     </div>

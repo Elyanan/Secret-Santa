@@ -79,6 +79,7 @@ interface AdminStoreValue {
   saveProduct: (id: string | null, input: ProductInput) => Promise<Product | null>;
   archiveProduct: (id: string) => Promise<boolean>;
   restoreProduct: (id: string) => Promise<boolean>;
+  deleteProduct: (id: string) => Promise<boolean>;
   setProductCost: (id: string, cost: number | null) => Promise<boolean>;
   uploadImages: (productId: string, files: File[]) => Promise<boolean>;
   removeImage: (productId: string, image: ProductImage) => Promise<boolean>;
@@ -207,6 +208,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
   async function attempt<T>(fn: () => Promise<T>, success?: string): Promise<T | null> {
     try {
       const result = await fn();
+      api.refreshStorefront();
       if (success) notify("success", success);
       return result;
     } catch (err) {
@@ -234,6 +236,19 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
 
   const restoreProduct: AdminStoreValue["restoreProduct"] = async (id) =>
     (await attempt(async () => replaceProduct(await api.restoreProduct(id)), "Product restored as an unpublished draft.")) !== null;
+
+  const deleteProduct: AdminStoreValue["deleteProduct"] = async (id) =>
+    (await attempt(async () => {
+      const name = products.find((p) => p.id === id)?.name ?? "Product";
+      const { outcome } = await api.deleteProduct(id);
+      if (outcome === "deleted") {
+        setProducts((prev) => prev.filter((p) => p.id !== id));
+        notify("success", `${name} was deleted.`);
+      } else {
+        replaceProduct(await api.fetchProduct(id));
+        notify("info", `${name} is part of past orders, so it was archived and removed from the shop instead.`);
+      }
+    })) !== null;
 
   const setProductCost: AdminStoreValue["setProductCost"] = async (id, cost) =>
     (await attempt(async () => {
@@ -303,7 +318,11 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     (await attempt(async () => {
       const r = await api.purgeDemoData();
       await load();
-      notify("success", `Removed ${r.products} demo products and ${r.orders} demo orders.`);
+      notify(
+        "success",
+        `Removed ${r.products} demo products and ${r.orders} demo orders.` +
+          (r.archived ? ` ${r.archived} more were in real orders, so they were archived.` : ""),
+      );
     })) !== null;
 
   const cleanupReceipts: AdminStoreValue["cleanupReceipts"] = async () =>
@@ -359,6 +378,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     saveProduct,
     archiveProduct,
     restoreProduct,
+    deleteProduct,
     setProductCost,
     uploadImages,
     removeImage,

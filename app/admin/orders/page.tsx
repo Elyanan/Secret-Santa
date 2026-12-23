@@ -6,6 +6,7 @@ import type { FulfillmentStatus, Grade, Order, PaymentStatus } from "@/lib/types
 import { FULFILLMENT_STATUSES, GRADES } from "@/lib/types";
 import { allowedStatuses } from "@/lib/fulfillment";
 import { ordersToCsv } from "@/lib/csv";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useAdminStore } from "@/components/admin/admin-store";
@@ -95,7 +96,7 @@ export default function AdminOrdersPage() {
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto]">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/40"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/75"
             aria-hidden
           />
           <input
@@ -158,7 +159,7 @@ export default function AdminOrdersPage() {
         <div className="overflow-hidden rounded-2xl border border-charcoal/10 bg-white/60">
           <table className="hidden w-full text-sm lg:table">
             <thead>
-              <tr className="border-b hairline text-left text-xs uppercase tracking-wideish text-charcoal/45">
+              <tr className="border-b hairline text-left text-xs uppercase tracking-wideish text-charcoal/75">
                 <th className="px-4 py-3 font-medium">Reference</th>
                 <th className="px-4 py-3 font-medium">Purchaser</th>
                 <th className="px-4 py-3 font-medium">Date</th>
@@ -184,11 +185,11 @@ export default function AdminOrdersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <p className="text-charcoal">{o.purchaser.fullName}</p>
-                    <p className="text-xs text-charcoal/50">
+                    <p className="text-xs text-charcoal/75">
                       {o.purchaser.grade}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-charcoal/60">
+                  <td className="px-4 py-3 text-charcoal/75">
                     {formatDate(o.submittedAt)}
                   </td>
                   <td className="px-4 py-3 font-medium tabular-nums text-charcoal">
@@ -221,13 +222,14 @@ export default function AdminOrdersPage() {
                       {formatETB(o.total)}
                     </span>
                   </div>
-                  <div className="text-xs text-charcoal/55">
+                  <div className="text-xs text-charcoal/75">
                     {o.purchaser.fullName} · {o.purchaser.grade} ·{" "}
                     {formatDate(o.submittedAt)}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <PaymentStatusBadge status={o.paymentStatus} />
                     <FulfillmentBadge status={o.fulfillmentStatus} />
+                    {o.customization.giftWrap && <Badge tone="cranberry">Gift wrap</Badge>}
                   </div>
                 </button>
               </li>
@@ -261,7 +263,7 @@ export default function AdminOrdersPage() {
                 ))}
               </Select>
               {current.paymentStatus !== "Confirmed" && (
-                <p className="mt-2 text-xs text-charcoal/50">
+                <p className="mt-2 text-xs text-charcoal/75">
                   Preparation and delivery unlock once the payment is approved.
                 </p>
               )}

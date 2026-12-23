@@ -175,7 +175,7 @@ export default function AdminSettingsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-charcoal">Remove demonstration data</p>
-                <p className="mt-0.5 text-xs text-charcoal/55">
+                <p className="mt-0.5 text-xs text-charcoal/75">
                   Deletes every seeded demo product and demo order. Real orders and products you
                   created are never touched. Do this before launch.
                 </p>
@@ -192,7 +192,7 @@ export default function AdminSettingsPage() {
             <div className="flex flex-col gap-3 border-t hairline pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium text-charcoal">Delete abandoned receipts</p>
-                <p className="mt-0.5 text-xs text-charcoal/55">
+                <p className="mt-0.5 text-xs text-charcoal/75">
                   Removes receipt files uploaded more than 24 hours ago that never became an
                   order (for example, an abandoned checkout).
                 </p>
@@ -216,7 +216,7 @@ export default function AdminSettingsPage() {
       <ConfirmDialog
         open={openConfirm}
         onClose={() => !saving && setOpenConfirm(false)}
-        onConfirm={() => void doSave()}
+        onConfirm={doSave}
         loading={saving}
         title="Open ordering to customers?"
         description={

@@ -156,6 +156,9 @@ export interface OrderItem {
   /** Unit price captured at order time (minor units). */
   unitPrice: number;
   quantity: number;
+  /** For the confirmation page's pictures only; not stored with the order. */
+  slug?: string;
+  image?: string;
   /** Per-item recipient when the order uses different recipients. */
   recipient?: Recipient;
 }

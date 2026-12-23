@@ -19,11 +19,11 @@ export default function StoreError({
   }, [error]);
 
   return (
-    <div className="site-container py-24">
+    <div className="site-container py-16 sm:py-24">
       <EmptyState
         icon={CloudOff}
-        title="We couldn’t load the gift shop"
-        description="Something went wrong while loading the store. Please check your connection and try again in a moment. Your cart is saved on this device."
+        title="We couldn’t open the gift shop"
+        description="Please check your connection and try again in a moment. Your cart is saved on this device."
         action={
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button onClick={reset}>Try again</Button>

@@ -1,12 +1,14 @@
 "use client";
 
-import { Eye, Plus } from "lucide-react";
+import { memo, useRef } from "react";
+import { Plus } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { ProductImage } from "./product-image";
 import { useCart } from "@/components/cart/cart-context";
 import { formatETB } from "@/lib/money";
+import { flyToCart } from "@/lib/fly-to-cart";
 
-export function ProductCard({
+export const ProductCard = memo(function ProductCard({
   product,
   onQuickView,
   priority = false,
@@ -16,59 +18,49 @@ export function ProductCard({
   priority?: boolean;
 }) {
   const { addItem } = useCart();
+  const card = useRef<HTMLElement>(null);
 
   return (
-    <article className="group flex flex-col">
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => onQuickView(product)}
-          aria-label={`Quick view ${product.name}`}
-          className="block w-full overflow-hidden rounded-xl border border-charcoal/8"
-        >
-          <ProductImage
-            product={product}
-            priority={priority}
-            className="aspect-[4/5] w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          />
-        </button>
-
-        {/* Quick-view affordance */}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center pb-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-          <span className="pointer-events-none inline-flex items-center gap-1.5 rounded-full bg-ivory/95 px-3 py-1.5 text-xs font-medium text-forest shadow-soft">
-            <Eye className="h-3.5 w-3.5" aria-hidden />
-            Quick view
-          </span>
-        </span>
-      </div>
-
-      <div className="mt-3.5 flex flex-1 flex-col">
-        <p className="text-[0.7rem] uppercase tracking-wideish text-champagne-dark">
-          {product.category}
-        </p>
-        <h3 className="mt-1">
+    <article
+      ref={card}
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-champagne/30 bg-white shadow-soft transition duration-300 ease-settle hover:-translate-y-1 hover:shadow-lift"
+    >
+      <ProductImage
+        product={product}
+        priority={priority}
+        className="aspect-[4/5] w-full"
+        imageClassName="transition-transform duration-500 ease-settle group-hover:scale-[1.06]"
+      />
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <p className="text-sm text-champagne-dark">{product.category}</p>
+        <h3 className="mt-0.5 font-semibold leading-snug text-charcoal">
+          {/* The whole card opens the details; the add button sits above it. */}
           <button
             type="button"
             onClick={() => onQuickView(product)}
-            className="text-left text-[0.95rem] font-medium leading-snug text-charcoal transition-colors hover:text-forest"
+            className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-2 focus-visible:after:outline-champagne-dark"
           >
             {product.name}
           </button>
         </h3>
-        <div className="mt-auto flex items-center justify-between pt-3">
-          <span className="text-sm font-semibold tabular-nums text-forest-deep">
-            {formatETB(product.price)}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <span className="font-bold tabular-nums text-forest-deep">
+            {formatETB(product.price, { withDecimals: product.price % 100 !== 0 })}
           </span>
           <button
             type="button"
-            onClick={() => addItem(product)}
+            onClick={() => {
+              addItem(product);
+              flyToCart(card.current);
+            }}
             aria-label={`Add ${product.name} to cart`}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-forest/25 text-forest transition-colors hover:bg-forest hover:text-ivory"
+            className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center gap-1 rounded-full bg-cranberry text-sm font-semibold text-white shadow-[inset_0_-3px_0_rgba(0,0,0,0.22)] transition duration-200 ease-settle hover:bg-cranberry-light active:scale-90 sm:w-auto sm:px-4"
           >
-            <Plus className="h-4 w-4" aria-hidden />
+            <Plus className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
+            <span className="hidden sm:inline">Add</span>
           </button>
         </div>
       </div>
     </article>
   );
-}
+});

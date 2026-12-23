@@ -1,53 +1,29 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/**
- * Text-based brand identity for Secret Santa. Intentionally typographic —
- * no invented logo. The small line identifies the organising school without
- * implying an official Yeneta Academy emblem.
- */
-export function Wordmark({
-  className,
-  showAcademy = true,
-  tone = "dark",
-}: {
-  className?: string;
-  showAcademy?: boolean;
-  tone?: "dark" | "light";
-}) {
-  const primary = tone === "light" ? "text-ivory" : "text-forest-deep";
-  const secondary = tone === "light" ? "text-ivory/60" : "text-charcoal/50";
-
+/** The academy's official seal beside the shop's name. */
+export function Wordmark({ className, tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
+  const light = tone === "light";
   return (
     <Link
       href="/"
-      className={cn("group inline-flex flex-col leading-none", className)}
-      aria-label="Secret Santa — Yeneta Academy, home"
+      className={cn("group inline-flex min-h-11 items-center gap-2.5 leading-none", className)}
     >
-      <span className="flex items-baseline gap-1.5">
-        <span
-          className={cn(
-            "font-serif text-xl font-light tracking-tightish sm:text-2xl",
-            primary,
-          )}
-        >
+      <img
+        src="/brand/yeneta-logo.webp"
+        alt=""
+        width={192}
+        height={192}
+        className="h-11 w-11 shrink-0 rounded-full transition-transform duration-500 ease-settle group-hover:-rotate-6 sm:h-12 sm:w-12"
+      />
+      <span>
+        <span className={cn("block whitespace-nowrap font-serif text-[1.35rem] sm:text-2xl", light ? "text-white" : "text-cranberry")}>
           Secret Santa
         </span>
-        <span
-          aria-hidden
-          className="h-1.5 w-1.5 translate-y-[-1px] rounded-full bg-cranberry"
-        />
-      </span>
-      {showAcademy && (
-        <span
-          className={cn(
-            "mt-1 text-[0.6rem] uppercase tracking-widest2",
-            secondary,
-          )}
-        >
+        <span className={cn("mt-1 block whitespace-nowrap text-xs sm:text-sm", light ? "text-champagne-light" : "text-forest")}>
           Yeneta Academy
         </span>
-      )}
+      </span>
     </Link>
   );
 }

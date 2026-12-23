@@ -209,7 +209,7 @@ export function ProductFormDialog({
           {product ? "Edit product" : "Add a product"}
         </h2>
         {product?.archivedAt && (
-          <p className="mt-2 rounded-lg bg-charcoal/5 px-3 py-2 text-xs text-charcoal/60">
+          <p className="mt-2 rounded-lg bg-charcoal/5 px-3 py-2 text-xs text-charcoal/75">
             This product is archived. Restore it from the product list before publishing.
           </p>
         )}
@@ -230,7 +230,6 @@ export function ProductFormDialog({
                     img.isPrimary ? "border-forest ring-2 ring-forest/30" : "border-charcoal/15",
                   )}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img.url} alt={img.alt ?? ""} className="h-full w-full object-cover" />
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-charcoal/55 p-1">
                     <button
@@ -270,7 +269,6 @@ export function ProductFormDialog({
                       : "border-charcoal/15",
                   )}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={q.preview} alt="" className="h-full w-full object-cover" />
                   <button
                     type="button"
@@ -289,7 +287,7 @@ export function ProductFormDialog({
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={busy}
-                  className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-charcoal/25 text-xs text-charcoal/55 transition-colors hover:border-forest hover:text-forest disabled:opacity-50"
+                  className="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-charcoal/25 text-xs text-charcoal/75 transition-colors hover:border-forest hover:text-forest disabled:opacity-50"
                 >
                   {photoBusy ? (
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

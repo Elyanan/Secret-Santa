@@ -3,7 +3,8 @@
  *
  * Photos are resized to a sensible maximum and re-encoded (WebP, falling back
  * to JPEG) before upload, which keeps the storefront fast and strips EXIF
- * metadata such as camera GPS location.
+ * metadata such as camera GPS location. 1000 px covers the largest size shown
+ * (about 450 px wide on a high-density phone screen).
  */
 export const ACCEPTED_IMAGE_TYPES = [
   "image/jpeg",
@@ -42,8 +43,8 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) 
 
 export async function optimizeImage(
   file: File,
-  maxDimension = 1600,
-  quality = 0.86,
+  maxDimension = 1000,
+  quality = 0.8,
 ): Promise<OptimizedImage> {
   try {
     const bitmap = await createImageBitmap(file);
@@ -70,5 +71,32 @@ export async function optimizeImage(
     // Fall back to the original file when the browser can't decode/encode it.
     const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
     return { blob: file, type: file.type, ext };
+  }
+}
+
+/**
+ * Prepare a payment receipt for upload. Large phone photos are scaled down
+ * (still far sharper than needed to read a receipt) so they upload quickly on
+ * mobile data and stay under the hosting platform's request limit.
+ */
+export async function prepareReceipt(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.size <= 1_200_000) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#fff"; // transparent screenshots would turn black
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await canvasToBlob(canvas, "image/jpeg", 0.85);
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
   }
 }

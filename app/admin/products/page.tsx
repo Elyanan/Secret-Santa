@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { useAdminStore } from "@/components/admin/admin-store";
@@ -28,13 +29,14 @@ import { cn } from "@/lib/utils";
 type StatusFilter = "active" | "published" | "hidden" | "unavailable" | "archived";
 
 export default function AdminProductsPage() {
-  const { products, archiveProduct, restoreProduct } = useAdminStore();
+  const { products, archiveProduct, restoreProduct, deleteProduct } = useAdminStore();
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [archiving, setArchiving] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState<Product | null>(null);
   const [working, setWorking] = useState(false);
 
   const active = products.filter((p) => !p.archivedAt);
@@ -75,6 +77,14 @@ export default function AdminProductsPage() {
     setArchiving(null);
   };
 
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setWorking(true);
+    await deleteProduct(deleting.id);
+    setWorking(false);
+    setDeleting(null);
+  };
+
   return (
     <div>
       <AdminPageHeader
@@ -92,7 +102,7 @@ export default function AdminProductsPage() {
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/40"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/75"
             aria-hidden
           />
           <input
@@ -140,7 +150,7 @@ export default function AdminProductsPage() {
           {/* Desktop table */}
           <table className="hidden w-full text-sm sm:table">
             <thead>
-              <tr className="border-b hairline text-left text-xs uppercase tracking-wideish text-charcoal/45">
+              <tr className="border-b hairline text-left text-xs uppercase tracking-wideish text-charcoal/75">
                 <th className="px-4 py-3 font-medium">Product</th>
                 <th className="px-4 py-3 font-medium">Category</th>
                 <th className="px-4 py-3 font-medium">Price</th>
@@ -170,6 +180,7 @@ export default function AdminProductsPage() {
                       onEdit={() => openEdit(p)}
                       onArchive={() => setArchiving(p)}
                       onRestore={() => void restoreProduct(p.id)}
+                      onDelete={() => setDeleting(p)}
                     />
                   </td>
                 </tr>
@@ -184,7 +195,7 @@ export default function AdminProductsPage() {
                 <ProductImage product={p} thumb className="h-16 w-14 shrink-0 rounded-md" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-charcoal">{p.name}</p>
-                  <p className="text-xs text-charcoal/55">
+                  <p className="text-xs text-charcoal/75">
                     {p.category} · {formatETB(p.price)}
                   </p>
                   <div className="mt-2">
@@ -196,6 +207,7 @@ export default function AdminProductsPage() {
                       onEdit={() => openEdit(p)}
                       onArchive={() => setArchiving(p)}
                       onRestore={() => void restoreProduct(p.id)}
+                      onDelete={() => setDeleting(p)}
                     />
                   </div>
                 </div>
@@ -210,11 +222,21 @@ export default function AdminProductsPage() {
       <ConfirmDialog
         open={!!archiving}
         onClose={() => !working && setArchiving(null)}
-        onConfirm={() => void confirmArchive()}
+        onConfirm={confirmArchive}
         loading={working}
         title="Archive product?"
         description={`“${archiving?.name}” will be unpublished and hidden from the shop. Existing orders keep their records, and you can restore it later from the Archived filter.`}
         confirmLabel="Archive product"
+      />
+
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => !working && setDeleting(null)}
+        onConfirm={confirmDelete}
+        loading={working}
+        title={`Delete ${deleting?.name ?? "product"}?`}
+        description="It disappears from the shop, and its photos are deleted too. This cannot be undone. If anyone has already ordered it, it is archived instead so their order stays complete."
+        confirmLabel={working ? "Deleting" : "Delete product"}
         danger
       />
     </div>
@@ -258,28 +280,33 @@ function RowActions({
   onEdit,
   onArchive,
   onRestore,
+  onDelete,
 }: {
   product: Product;
   onEdit: () => void;
   onArchive: () => void;
   onRestore: () => void;
+  onDelete: () => void;
 }) {
   return (
     <div className="flex items-center justify-end gap-1">
       {product.archivedAt ? (
-        <ActionButton label="Restore" onClick={onRestore}>
+        <ActionButton label={`Restore ${product.name}`} onClick={onRestore}>
           <ArchiveRestore className="h-4 w-4" aria-hidden />
         </ActionButton>
       ) : (
         <>
-          <ActionButton label="Edit" onClick={onEdit}>
+          <ActionButton label={`Edit ${product.name}`} onClick={onEdit}>
             <Pencil className="h-4 w-4" aria-hidden />
           </ActionButton>
-          <ActionButton label="Archive" danger onClick={onArchive}>
+          <ActionButton label={`Archive ${product.name}`} onClick={onArchive}>
             <Archive className="h-4 w-4" aria-hidden />
           </ActionButton>
         </>
       )}
+      <ActionButton label={`Delete ${product.name}`} danger onClick={onDelete}>
+        <Trash2 className="h-4 w-4" aria-hidden />
+      </ActionButton>
     </div>
   );
 }
@@ -297,14 +324,15 @@ function ActionButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label={label}
       title={label}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
+        "flex h-11 w-11 items-center justify-center rounded-lg transition-colors",
         danger
-          ? "text-charcoal/50 hover:bg-cranberry/10 hover:text-cranberry"
-          : "text-charcoal/50 hover:bg-forest/8 hover:text-forest",
+          ? "text-charcoal/75 hover:bg-cranberry/10 hover:text-cranberry"
+          : "text-charcoal/75 hover:bg-forest/8 hover:text-forest",
       )}
     >
       {children}

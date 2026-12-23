@@ -18,43 +18,23 @@ export function QuantityStepper({
   size?: "sm" | "md";
   ariaLabel?: string;
 }) {
-  const dim = size === "sm" ? "h-8 w-8" : "h-10 w-10";
-  const text = size === "sm" ? "text-sm w-8" : "text-base w-10";
+  const dim = size === "sm" ? "h-10 w-10" : "h-11 w-11";
+  const button =
+    "flex items-center justify-center rounded-full text-forest transition hover:bg-forest/8 active:scale-90 disabled:opacity-40";
 
   return (
     <div
-      className="inline-flex items-center rounded-full border border-charcoal/15 bg-white/70"
+      className="inline-flex items-center rounded-full border border-charcoal/20 bg-white"
       role="group"
       aria-label={ariaLabel}
     >
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(min, value - 1))}
-        disabled={value <= min}
-        aria-label="Decrease quantity"
-        className={cn(
-          "flex items-center justify-center rounded-full text-charcoal transition-colors hover:bg-charcoal/5 disabled:opacity-40",
-          dim,
-        )}
-      >
+      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label="Decrease quantity" className={cn(button, dim)}>
         <Minus className="h-4 w-4" aria-hidden />
       </button>
-      <span
-        className={cn("text-center font-medium tabular-nums", text)}
-        aria-live="polite"
-      >
+      <span className="w-7 text-center text-base font-semibold tabular-nums" aria-live="polite">
         {value}
       </span>
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(max, value + 1))}
-        disabled={value >= max}
-        aria-label="Increase quantity"
-        className={cn(
-          "flex items-center justify-center rounded-full text-charcoal transition-colors hover:bg-charcoal/5 disabled:opacity-40",
-          dim,
-        )}
-      >
+      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="Increase quantity" className={cn(button, dim)}>
         <Plus className="h-4 w-4" aria-hidden />
       </button>
     </div>

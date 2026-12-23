@@ -1,47 +1,51 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check } from "lucide-react";
-import { useCart } from "./cart-context";
+import { useRef } from "react";
+import { Check, Info } from "lucide-react";
+import { useCart, type CartToast } from "./cart-context";
 import { ProductImage } from "@/components/product/product-image";
+import { useMounted } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
+/** Drops down beside the cart icon, where the gift has just landed. */
 export function AddToCartToast() {
-  const { lastAdded, openCart } = useCart();
-  const reduce = useReducedMotion();
+  const { toast, openCart } = useCart();
+  const last = useRef<CartToast | null>(null);
+  if (toast) last.current = toast;
+  const { mounted, state } = useMounted(!!toast);
+  const shown = last.current;
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4"
       aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 top-[5.25rem] z-[60] mx-auto flex max-w-site justify-center px-4 sm:top-24 sm:justify-end sm:px-8"
     >
-      <AnimatePresence>
-        {lastAdded && (
-          <motion.div
-            key={lastAdded.id}
-            className="pointer-events-auto flex items-center gap-3 rounded-full border border-charcoal/10 bg-ivory/95 py-2 pl-2 pr-4 shadow-lift backdrop-blur"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            transition={{ duration: reduce ? 0 : 0.25 }}
-          >
-            <ProductImage
-              product={lastAdded}
-              thumb
-              className="h-10 w-10 rounded-full"
-            />
-            <span className="flex items-center gap-1.5 text-sm text-charcoal">
-              <Check className="h-4 w-4 text-forest" aria-hidden />
-              <span className="font-medium">Added to cart</span>
-            </span>
-            <button
-              onClick={openCart}
-              className="ml-1 text-sm font-medium text-forest underline-offset-4 hover:underline"
+      {mounted && shown && (
+        <div
+          data-state={state}
+          className="panel panel-drop pointer-events-auto flex items-center gap-3 rounded-full border border-champagne/50 bg-white py-2 pl-2 pr-3 shadow-lift"
+        >
+          {shown.product && <ProductImage product={shown.product} thumb className="h-10 w-10 shrink-0 rounded-full" />}
+          <span key={shown.id} className="flex items-center gap-1.5 text-sm font-semibold text-charcoal">
+            <span
+              className={cn(
+                "pop flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white",
+                shown.tone === "added" ? "bg-forest-light" : "bg-champagne-dark",
+              )}
             >
-              View cart
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              {shown.tone === "added" ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Info className="h-3.5 w-3.5" aria-hidden />}
+            </span>
+            {shown.message}
+          </span>
+          <button
+            type="button"
+            onClick={openCart}
+            className="-my-1 min-h-11 shrink-0 px-2 text-sm font-semibold text-cranberry underline-offset-4 hover:underline"
+          >
+            View cart
+          </button>
+        </div>
+      )}
     </div>
   );
 }

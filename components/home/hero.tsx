@@ -1,98 +1,63 @@
-"use client";
+import { Gift } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
+import { HangingBauble, Snowbank, Snowfall, StringLights } from "@/components/festive/decor";
+import { Ambient } from "@/components/festive/motion";
 
-import { Gift, Shuffle } from "lucide-react";
-import type { Product } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { ProductImage } from "@/components/product/product-image";
-import { formatETB } from "@/lib/money";
-
-export function Hero({
-  featured,
-  onSurprise,
-}: {
-  featured: Product[];
-  onSurprise: () => void;
-}) {
-  const scrollToGifts = () => {
-    document
-      .getElementById("gifts")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
+export function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      {/* soft seasonal backdrop — subtle, not decorative-heavy */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(197,164,109,0.12),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(23,61,45,0.07),transparent_50%)]"
-      />
-      <div className="site-container grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
-        <div className="max-w-xl">
-          <p className="eyebrow mb-5">Yeneta Academy · Christmas 2026</p>
-          <h1 className="font-serif text-4xl font-light leading-[1.08] tracking-tightish text-forest-deep sm:text-5xl lg:text-6xl">
-            The perfect gift.
-            <br />
-            <span className="text-cranberry">A greater purpose.</span>
+    <Ambient className="night on-dark relative overflow-hidden text-ivory">
+      <Snowfall count={18} />
+      <StringLights />
+      <HangingBauble color="gold" thread={70} size={42} className="left-[3%] hidden xl:block" />
+      <HangingBauble color="red" thread={52} size={48} delay={-1.6} className="left-[51%] hidden lg:block" />
+      <HangingBauble color="snow" thread={64} size={38} delay={-2.4} className="right-[4%]" />
+
+      <div className="site-container relative grid items-end gap-x-6 pt-20 sm:pt-24 md:grid-cols-[1.02fr_0.98fr] lg:pt-20">
+        <div className="rise relative z-10 self-center text-center md:pb-32 md:text-left">
+          <p className="font-medium text-champagne-light">Christmas 2026 at Yeneta Academy</p>
+          <h1 className="serif-display mt-3 text-[2.6rem] leading-[1.04] text-white min-[390px]:text-5xl lg:text-[4.4rem]">
+            You’re somebody’s Secret&nbsp;Santa.
           </h1>
-          <p className="mt-6 max-w-md text-base leading-relaxed text-charcoal/65 sm:text-lg">
-            Find something special for your Secret Santa and help make Christmas
-            brighter for someone in need.
+          <p className="mx-auto mt-4 max-w-md text-lg leading-relaxed text-ivory/90 md:mx-0 lg:mt-6 lg:text-xl">
+            Pick the perfect gift, keep the secret, and help make Christmas brighter for someone in need.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button size="lg" onClick={scrollToGifts}>
-              <Gift className="h-4 w-4" aria-hidden />
-              Shop Gifts
-            </Button>
-            <Button size="lg" variant="outline" onClick={onSurprise}>
-              <Shuffle className="h-4 w-4" aria-hidden />
-              Surprise Me
-            </Button>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 md:justify-start lg:mt-8">
+            <ButtonLink href="#gifts" size="lg" variant="festive" className="px-6 sm:px-8">
+              <Gift className="h-5 w-5" aria-hidden /> Find a gift
+            </ButtonLink>
+            <ButtonLink href="/our-cause" size="lg" variant="outline-light" className="px-5 sm:px-8">
+              See who it helps
+            </ButtonLink>
           </div>
-          <p className="mt-6 text-sm text-charcoal/50">
-            All profits support the Humanitarian Club&apos;s fundraising.
-          </p>
         </div>
 
-        {/* Editorial product arrangement (placeholder imagery) */}
-        {featured.length >= 3 && (
-          <div className="relative mx-auto hidden w-full max-w-md sm:block">
-            <div className="grid grid-cols-2 gap-4">
-              <HeroTile product={featured[0]} className="mt-8" />
-              <HeroTile product={featured[1]} />
-              <HeroTile product={featured[2]} className="col-span-2" wide />
-            </div>
+        <div className="relative mx-auto mt-2 w-full max-w-[21rem] pb-6 sm:max-w-[26rem] sm:pb-10 md:max-w-none lg:mt-0">
+          <div
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 top-6 bg-[radial-gradient(closest-side,rgba(244,216,149,0.42),rgba(244,216,149,0))]"
+          />
+          <img
+            src="/images/scenes/tree-480.webp"
+            alt=""
+            width={480}
+            height={720}
+            className="absolute bottom-8 right-0 w-[46%] sm:bottom-12 lg:w-[44%]"
+          />
+          <div className="rise relative w-[82%] [animation-delay:80ms]">
+            <img
+              src="/images/scenes/santa-480.webp"
+              srcSet="/images/scenes/santa-360.webp 360w, /images/scenes/santa-480.webp 480w, /images/scenes/santa-800.webp 800w"
+              sizes="(min-width: 1240px) 470px, (min-width: 768px) 40vw, (min-width: 640px) 340px, 275px"
+              alt="A cheerful Santa waving, with a wrapped green present in one hand"
+              width={800}
+              height={896}
+              fetchPriority="high"
+              className="bob w-full"
+            />
           </div>
-        )}
+        </div>
       </div>
-    </section>
-  );
-}
-
-function HeroTile({
-  product,
-  className,
-  wide = false,
-}: {
-  product: Product;
-  className?: string;
-  wide?: boolean;
-}) {
-  return (
-    <div
-      className={`overflow-hidden rounded-xl border border-charcoal/8 bg-white/40 shadow-soft ${className ?? ""}`}
-    >
-      <ProductImage
-        product={product}
-        className={wide ? "aspect-[2/1] w-full" : "aspect-square w-full"}
-      />
-      <div className="flex items-center justify-between px-3.5 py-2.5">
-        <span className="truncate text-xs font-medium text-charcoal">
-          {product.name}
-        </span>
-        <span className="shrink-0 text-xs tabular-nums text-forest-deep">
-          {formatETB(product.price, { withDecimals: false })}
-        </span>
-      </div>
-    </div>
+      <Snowbank />
+    </Ambient>
   );
 }

@@ -27,3 +27,41 @@ export function getLastOrder(): Order | null {
     return null;
   }
 }
+
+/**
+ * One checkout attempt. The key makes the server treat repeats as the same
+ * order; it survives a page reload, so if the connection drops after the order
+ * was saved, trying again returns that order instead of creating a second one.
+ */
+const ATTEMPT_KEY = "ss-checkout-attempt";
+
+export interface CheckoutAttempt {
+  key: string;
+  /** What was sent, kept while we don't know whether the server saved it. */
+  unconfirmed?: Order;
+}
+
+function newKey(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function getAttempt(): CheckoutAttempt {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(ATTEMPT_KEY) ?? "null") as CheckoutAttempt | null;
+    if (saved?.key) return saved;
+  } catch {
+    // fall through to a new attempt
+  }
+  return { key: newKey() };
+}
+
+export function saveAttempt(attempt: CheckoutAttempt | null): void {
+  try {
+    if (attempt) window.sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify(attempt));
+    else window.sessionStorage.removeItem(ATTEMPT_KEY);
+  } catch {
+    // ignore
+  }
+}

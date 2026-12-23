@@ -14,9 +14,9 @@ const tones: Record<Tone, string> = {
   forest: "bg-forest/10 text-forest",
   champagne: "bg-champagne/20 text-champagne-dark",
   cranberry: "bg-cranberry/10 text-cranberry",
-  success: "bg-emerald-600/12 text-emerald-700",
-  warning: "bg-amber-500/15 text-amber-700",
-  muted: "bg-charcoal/5 text-charcoal/60",
+  success: "bg-emerald-600/12 text-emerald-800",
+  warning: "bg-amber-500/15 text-amber-800",
+  muted: "bg-charcoal/5 text-charcoal/75",
 };
 
 export function Badge({

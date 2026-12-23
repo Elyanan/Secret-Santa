@@ -107,7 +107,7 @@ export default function AdminFinancePage() {
             {formatETB(f.profit)}
             {f.incomplete && <span className="ml-1 align-top text-base text-champagne">*</span>}
           </p>
-          <p className="mt-0.5 text-xs text-ivory/70">
+          <p className="mt-0.5 text-xs text-ivory/85">
             Estimated profit · {margin}% margin
             {f.incomplete && " · *missing some costs"}
           </p>
@@ -133,7 +133,7 @@ export default function AdminFinancePage() {
       <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-charcoal/10 bg-white/60 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-serif text-lg font-light text-forest-deep">Gift wrapping cost</h2>
-          <p className="mt-0.5 text-xs text-charcoal/50">
+          <p className="mt-0.5 text-xs text-charcoal/75">
             Your cost of materials per wrapped order (private). Used in the profit estimate.
           </p>
         </div>
@@ -156,7 +156,7 @@ export default function AdminFinancePage() {
       <div className="mt-6 overflow-hidden rounded-2xl border border-charcoal/10 bg-white/60">
         <div className="border-b hairline px-5 py-4">
           <h2 className="font-serif text-xl font-light text-forest-deep">Product costs</h2>
-          <p className="mt-1 text-xs text-charcoal/50">
+          <p className="mt-1 text-xs text-charcoal/75">
             Enter what each product costs the club. Leave blank if unknown. Saved when you leave
             the field.
           </p>
@@ -164,7 +164,7 @@ export default function AdminFinancePage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b hairline text-left text-xs uppercase tracking-wideish text-charcoal/45">
+              <tr className="border-b hairline text-left text-xs uppercase tracking-wideish text-charcoal/75">
                 <th className="px-5 py-3 font-medium">Product</th>
                 <th className="px-5 py-3 font-medium">Price</th>
                 <th className="px-5 py-3 font-medium">Cost (ETB)</th>
@@ -187,7 +187,7 @@ export default function AdminFinancePage() {
                   <tr key={p.id} className={missing ? "bg-amber-50/60" : undefined}>
                     <td className="px-5 py-3 text-charcoal">
                       {p.name}
-                      {p.archivedAt && <span className="ml-1.5 text-xs text-charcoal/40">(archived)</span>}
+                      {p.archivedAt && <span className="ml-1.5 text-xs text-charcoal/75">(archived)</span>}
                     </td>
                     <td className="px-5 py-3 tabular-nums text-charcoal/70">{formatETB(p.price)}</td>
                     <td className="px-5 py-3">
@@ -236,8 +236,8 @@ function SummaryCard({
     <div className="rounded-2xl border border-charcoal/10 bg-white/60 p-5">
       <Icon className="h-5 w-5 text-forest" aria-hidden />
       <p className="mt-3 font-serif text-2xl font-light text-forest-deep">{value}</p>
-      <p className="mt-0.5 text-xs text-charcoal/55">{label}</p>
-      <p className="mt-1 text-[0.7rem] text-charcoal/40">{sub}</p>
+      <p className="mt-0.5 text-xs text-charcoal/75">{label}</p>
+      <p className="mt-1 text-[0.7rem] text-charcoal/75">{sub}</p>
     </div>
   );
 }

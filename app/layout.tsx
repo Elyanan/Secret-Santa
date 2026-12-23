@@ -1,43 +1,54 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { CartProvider } from "@/components/cart/cart-context";
 
-// Self-hosted (no network dependency at build or runtime). These are the
-// Google Fonts "latin" variable subsets, bundled under public/fonts.
-const fraunces = localFont({
-  src: "../public/fonts/fraunces-latin.woff2",
+// Self-hosted, no network dependency at build or runtime (both SIL OFL).
+const display = localFont({
+  src: "../public/fonts/gloock-latin-400-normal.woff2",
   variable: "--font-serif",
   display: "swap",
-  weight: "300 500",
+  weight: "400",
 });
 
 const inter = localFont({
   src: "../public/fonts/inter-latin.woff2",
   variable: "--font-sans",
   display: "swap",
-  weight: "400 600",
+  weight: "400 700",
 });
 
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
+const description =
+  "Choose a Christmas gift for your Yeneta Academy Secret Santa. Hand-delivered at school, with all profits helping people in need through the Humanitarian Club.";
+
 export const metadata: Metadata = {
-  title: "Secret Santa — Yeneta Academy",
-  description:
-    "A premium Christmas gift boutique by Yeneta Academy's Technology Club, in support of the Humanitarian Club's fundraising. The perfect gift, a greater purpose.",
-  icons: {
-    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Secret Santa | Yeneta Academy", template: "%s | Secret Santa" },
+  description,
+  applicationName: "Secret Santa",
+  openGraph: {
+    type: "website",
+    siteName: "Secret Santa, Yeneta Academy",
+    title: "Secret Santa | Yeneta Academy",
+    description,
+    images: [{ url: "/images/scenes/share.jpg", width: 1200, height: 630, alt: "Secret Santa at Yeneta Academy" }],
   },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: "#A5121F",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
-      <body>
-        <CartProvider>{children}</CartProvider>
-      </body>
+    <html lang="en" className={`${display.variable} ${inter.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

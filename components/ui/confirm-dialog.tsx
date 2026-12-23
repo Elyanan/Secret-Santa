@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Dialog } from "./dialog";
 import { Button } from "./button";
 
@@ -17,7 +18,7 @@ export function ConfirmDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<unknown>;
   title: string;
   description?: string;
   confirmLabel?: string;
@@ -26,14 +27,27 @@ export function ConfirmDialog({
   loading?: boolean;
   children?: React.ReactNode;
 }) {
+  // A second click can land before `loading` has rendered, so state alone
+  // cannot stop it from running the action twice.
+  const running = useRef(false);
+  const confirm = async () => {
+    if (running.current) return;
+    running.current = true;
+    try {
+      await onConfirm();
+    } finally {
+      running.current = false;
+    }
+  };
+
   return (
-    <Dialog open={open} onClose={onClose} label={title} size="md" hideClose>
+    <Dialog open={open} onClose={onClose} label={title} size="md" hideClose role="alertdialog">
       <div className="p-6">
-        <h2 className="font-serif text-xl font-light text-forest-deep">
+        <h2 className="font-serif text-2xl text-forest-deep">
           {title}
         </h2>
         {description && (
-          <p className="mt-2 text-sm text-charcoal/65">{description}</p>
+          <p className="mt-2 text-sm text-charcoal/75">{description}</p>
         )}
         {children && <div className="mt-4">{children}</div>}
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -42,7 +56,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={danger ? "danger" : "primary"}
-            onClick={onConfirm}
+            onClick={() => void confirm()}
             loading={loading}
           >
             {confirmLabel}

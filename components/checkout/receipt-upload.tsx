@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileText, ImageIcon, RefreshCw, Trash2, UploadCloud } from "lucide-react";
-import {
-  ACCEPTED_RECEIPT_EXT,
-  formatFileSize,
-  validateReceiptFile,
-} from "@/lib/validation";
+import { FileText, RefreshCw, Trash2, UploadCloud } from "lucide-react";
+import { ACCEPTED_RECEIPT_EXT, MAX_RECEIPT_BYTES, formatFileSize, validateReceiptFile } from "@/lib/validation";
+import { prepareReceipt } from "@/lib/image";
+import { StarLoader } from "@/components/festive/decor";
 import { cn } from "@/lib/utils";
 
 export interface ReceiptState {
@@ -25,57 +23,60 @@ export function ReceiptUpload({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  // Clean up object URLs.
+  // Release each preview once it is replaced or the page closes.
+  const previewUrl = value?.previewUrl;
   useEffect(() => {
-    return () => {
-      if (value?.previewUrl) URL.revokeObjectURL(value.previewUrl);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value?.previewUrl]);
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
-  const handleFiles = (files: FileList | null) => {
+  const handleFiles = async (files: FileList | null) => {
+    const chosen = files?.[0];
+    if (!chosen || busy) return;
     setLocalError(null);
-    const file = files?.[0];
-    if (!file) return;
-    const validationError = validateReceiptFile(file);
-    if (validationError) {
-      setLocalError(validationError);
+    const problem = validateReceiptFile(chosen);
+    if (problem) {
+      setLocalError(problem);
       return;
     }
-    const isImage = file.type.startsWith("image/");
-    if (value?.previewUrl) URL.revokeObjectURL(value.previewUrl);
-    onChange({
-      file,
-      previewUrl: isImage ? URL.createObjectURL(file) : null,
-    });
+    setBusy(true);
+    const file = await prepareReceipt(chosen);
+    setBusy(false);
+    if (file.size > MAX_RECEIPT_BYTES) {
+      setLocalError("We couldn't shrink that picture enough. Please upload a screenshot of the receipt.");
+      return;
+    }
+    onChange({ file, previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : null });
   };
 
-  const remove = () => {
-    if (value?.previewUrl) URL.revokeObjectURL(value.previewUrl);
-    onChange(null);
-    setLocalError(null);
+  const choose = () => {
+    // Allows picking the same file again after an error.
     if (inputRef.current) inputRef.current.value = "";
+    inputRef.current?.click();
   };
 
   const shownError = localError ?? error;
 
   return (
-    <div>
+    <div data-invalid={shownError ? "true" : undefined}>
       <input
         ref={inputRef}
         type="file"
         accept={ACCEPTED_RECEIPT_EXT}
         className="sr-only"
-        onChange={(e) => handleFiles(e.target.files)}
-        aria-label="Upload payment receipt"
+        tabIndex={-1}
+        onChange={(e) => void handleFiles(e.target.files)}
+        aria-label="Payment receipt file"
       />
 
       {!value ? (
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={choose}
+          disabled={busy}
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -84,80 +85,60 @@ export function ReceiptUpload({
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            handleFiles(e.dataTransfer.files);
+            void handleFiles(e.dataTransfer.files);
           }}
           className={cn(
-            "flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors",
+            "flex w-full flex-col items-center gap-1.5 rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors",
             dragging
-              ? "border-forest bg-forest/5"
+              ? "border-forest bg-forest/8"
               : shownError
-                ? "border-cranberry/50 bg-cranberry/5"
-                : "border-charcoal/20 bg-white/50 hover:border-forest/50",
+                ? "border-cranberry bg-cranberry/5"
+                : "border-forest/40 bg-white hover:border-forest hover:bg-forest/5",
           )}
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-forest/8 text-forest">
-            <UploadCloud className="h-6 w-6" aria-hidden />
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-forest text-champagne-light">
+            {busy ? <StarLoader className="h-6 w-6" /> : <UploadCloud className="h-6 w-6" aria-hidden />}
           </span>
-          <span className="mt-1 text-sm font-medium text-charcoal">
-            <span className="text-forest underline underline-offset-2">
-              Choose a file
-            </span>{" "}
-            <span className="hidden sm:inline">or drag it here</span>
+          <span className="mt-1 text-base font-semibold text-forest">
+            {busy ? "Preparing your picture" : "Upload your payment receipt"}
           </span>
-          <span className="text-xs text-charcoal/50">
-            JPG, JPEG, PNG or PDF · up to 8&nbsp;MB
+          <span className="text-sm text-charcoal/75">
+            A screenshot or photo (JPG or PNG), or a PDF up to 4&nbsp;MB
           </span>
         </button>
       ) : (
-        <div className="rounded-xl border border-charcoal/15 bg-white/60 p-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ivory-warm">
-              {value.previewUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={value.previewUrl}
-                  alt="Receipt preview"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <FileText className="h-7 w-7 text-forest" aria-hidden />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 truncate text-sm font-medium text-charcoal">
-                {value.file.type.startsWith("image/") ? (
-                  <ImageIcon className="h-3.5 w-3.5 shrink-0 text-charcoal/50" aria-hidden />
-                ) : (
-                  <FileText className="h-3.5 w-3.5 shrink-0 text-charcoal/50" aria-hidden />
-                )}
-                <span className="truncate">{value.file.name}</span>
-              </p>
-              <p className="mt-0.5 text-xs text-charcoal/50">
-                {formatFileSize(value.file.size)} · ready to submit
-              </p>
-              <div className="mt-2 flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => inputRef.current?.click()}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:underline"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={remove}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-cranberry hover:underline"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove
-                </button>
-              </div>
+        <div className="flex items-center gap-4 rounded-2xl border-2 border-forest/40 bg-white p-3">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ivory-warm">
+            {value.previewUrl ? (
+              <img src={value.previewUrl} alt="Your receipt" className="h-full w-full object-cover" />
+            ) : (
+              <FileText className="h-8 w-8 text-forest" aria-hidden />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{value.file.name}</p>
+            <p className="text-sm text-charcoal/75">{formatFileSize(value.file.size)}, ready to send</p>
+            <div className="-ml-2 flex flex-wrap">
+              <button type="button" onClick={choose} className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-forest hover:underline">
+                <RefreshCw className="h-4 w-4" aria-hidden /> Replace
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(null);
+                  setLocalError(null);
+                }}
+                className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-cranberry hover:underline"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden /> Remove
+              </button>
             </div>
           </div>
         </div>
       )}
 
       {shownError && (
-        <p className="mt-2 text-xs font-medium text-cranberry" role="alert">
+        <p className="mt-2 text-sm font-medium text-cranberry" role="alert">
           {shownError}
         </p>
       )}

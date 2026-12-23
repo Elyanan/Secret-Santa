@@ -2,7 +2,7 @@
  * POST /api/receipts — guest receipt upload (server-mediated).
  *
  * The server, not the browser, decides what is stored:
- *  - size limit (8 MB) and non-empty file
+ *  - size limit (4 MB; the browser shrinks larger photos first) and non-empty file
  *  - real file type from the file's leading bytes (JPEG / PNG / PDF), not
  *    the uploader-supplied name or MIME type
  *  - an unguessable storage path (YYYY-MM/<uuid>.<ext>) generated here

@@ -18,7 +18,7 @@ export function AdminPageHeader({
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 text-sm text-charcoal/55">{description}</p>
+          <p className="mt-1.5 text-sm text-charcoal/75">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

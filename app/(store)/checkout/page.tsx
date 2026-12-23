@@ -3,7 +3,8 @@ import { dataProvider } from "@/lib/data";
 import { CheckoutClient } from "@/components/checkout/checkout-client";
 
 export const metadata: Metadata = {
-  title: "Checkout — Secret Santa",
+  title: "Checkout",
+  robots: { index: false },
 };
 
 // Always render with live prices, availability and payment configuration.

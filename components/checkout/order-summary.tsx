@@ -1,5 +1,3 @@
-"use client";
-
 import type { CartItem } from "@/lib/types";
 import { ProductImage } from "@/components/product/product-image";
 import { formatETB } from "@/lib/money";
@@ -8,66 +6,52 @@ export function OrderSummary({
   items,
   subtotal,
   wrapFee,
+  wrapped,
   total,
-  compact = false,
 }: {
   items: CartItem[];
   subtotal: number;
   wrapFee: number;
+  wrapped: boolean;
   total: number;
-  compact?: boolean;
 }) {
   return (
     <div>
-      <ul className="divide-y hairline">
-        {items.map((item) => (
-          <li key={item.product.id} className="flex items-center gap-3 py-3">
-            {!compact && (
-              <ProductImage
-                product={item.product}
-                thumb
-                className="h-14 w-12 shrink-0 rounded-md"
-              />
-            )}
+      <ul className="divide-y divide-champagne/30">
+        {items.map(({ product, quantity }) => (
+          <li key={product.id} className="flex items-center gap-3 py-3">
+            <ProductImage product={product} thumb className="h-16 w-14 shrink-0 rounded-lg" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-charcoal">
-                {item.product.name}
-              </p>
-              <p className="text-xs text-charcoal/50">
-                Qty {item.quantity} · {formatETB(item.product.price)}
+              <p className="font-medium leading-snug">{product.name}</p>
+              <p className="text-sm text-charcoal/75">
+                {quantity} × {formatETB(product.price)}
               </p>
             </div>
-            <span className="shrink-0 text-sm font-medium tabular-nums text-forest-deep">
-              {formatETB(item.product.price * item.quantity)}
-            </span>
+            <span className="shrink-0 font-medium tabular-nums">{formatETB(product.price * quantity)}</span>
           </li>
         ))}
       </ul>
 
-      <dl className="space-y-2 border-t hairline pt-4 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-charcoal/60">Subtotal</dt>
-          <dd className="tabular-nums">{formatETB(subtotal)}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-charcoal/60">Gift wrapping</dt>
-          <dd className="tabular-nums">
-            {wrapFee > 0 ? formatETB(wrapFee) : "Free"}
-          </dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-charcoal/60">Delivery (within school)</dt>
-          <dd className="tabular-nums">Free</dd>
-        </div>
-        <div className="flex items-baseline justify-between border-t hairline pt-3">
-          <dt className="font-serif text-lg font-light text-forest-deep">
-            Total
-          </dt>
-          <dd className="font-serif text-xl font-medium tabular-nums text-forest-deep">
+      <dl className="space-y-2 border-t border-champagne/40 pt-4">
+        <Line label="Gifts" value={formatETB(subtotal)} />
+        {wrapped && <Line label="Christmas gift wrapping" value={wrapFee > 0 ? formatETB(wrapFee) : "Free"} />}
+        <Line label="Delivery within school" value="Free" />
+        <div className="flex items-baseline justify-between border-t border-champagne/40 pt-3 text-forest-deep">
+          <dt className="font-serif text-xl">Total</dt>
+          <dd className="text-2xl font-bold tabular-nums" data-testid="order-total">
             {formatETB(total)}
           </dd>
         </div>
       </dl>
+    </div>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex animate-fade-in justify-between gap-4 text-charcoal/80">
+      <dt>{label}</dt>
+      <dd className="tabular-nums">{value}</dd>
     </div>
   );
 }

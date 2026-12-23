@@ -76,7 +76,7 @@ export default function AdminPaymentsPage() {
         description={`${pending.length} ${pending.length === 1 ? "receipt" : "receipts"} awaiting review`}
       />
       <DemoNote />
-      <p className="mb-6 text-sm text-charcoal/60">
+      <p className="mb-6 text-sm text-charcoal/75">
         Before approving, open the receipt and confirm the matching transfer has actually arrived
         in the Telebirr or CBE account with the expected amount. A receipt image alone is not
         proof of payment.
@@ -104,7 +104,7 @@ export default function AdminPaymentsPage() {
                   {/* Receipt thumb */}
                   <button
                     onClick={() => setViewing(o)}
-                    className="flex h-24 w-full shrink-0 items-center justify-center rounded-xl bg-ivory-warm text-charcoal/40 transition-colors hover:text-forest sm:w-32"
+                    className="flex h-24 w-full shrink-0 items-center justify-center rounded-xl bg-ivory-warm text-charcoal/75 transition-colors hover:text-forest sm:w-32"
                     aria-label={`View receipt for ${o.reference}`}
                   >
                     {isPdf ? (
@@ -210,7 +210,7 @@ export default function AdminPaymentsPage() {
                 >
                   {o.reference}
                 </button>
-                <span className="text-sm text-charcoal/55">
+                <span className="text-sm text-charcoal/75">
                   {o.purchaser.fullName}
                 </span>
                 <PaymentStatusBadge status={o.paymentStatus} />
@@ -249,7 +249,7 @@ export default function AdminPaymentsPage() {
       <ConfirmDialog
         open={!!approving}
         onClose={() => !working && setApproving(null)}
-        onConfirm={() => void doApprove()}
+        onConfirm={doApprove}
         loading={working}
         title="Approve this payment?"
         description={`Only approve after confirming ${formatETB(approving?.total ?? 0)} for ${approving?.reference} has arrived in the ${approving?.payment.method} account, matching the uploaded receipt. The order will move to “Payment Confirmed”.`}
@@ -259,7 +259,7 @@ export default function AdminPaymentsPage() {
       <ConfirmDialog
         open={!!rejecting}
         onClose={() => !working && setRejecting(null)}
-        onConfirm={() => void doReject()}
+        onConfirm={doReject}
         loading={working}
         title="Reject this payment?"
         description={`Mark payment for ${rejecting?.reference} as rejected. Add a reason so the decision is recorded clearly.`}
@@ -291,7 +291,7 @@ function Row({
 }) {
   return (
     <div className="flex gap-2">
-      <dt className="text-charcoal/50">{label}:</dt>
+      <dt className="text-charcoal/75">{label}:</dt>
       <dd
         className={`${strong ? "font-medium text-forest-deep" : "text-charcoal"} ${mono ? "font-mono" : ""}`}
       >

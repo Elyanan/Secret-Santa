@@ -8,9 +8,9 @@ Guests order without an account and pay by **manual Telebirr or CBE transfer**,
 uploading a receipt. A single administrator verifies each payment, then
 prepares and hand-delivers the gift within the school.
 
-> **Status: built and tested, not deployed. Real ordering is OFF.**
-> Payment methods hold demonstration details and are disabled, and the store's
-> "Ordering is open" switch is off. See [Going live](#going-live-checklist).
+> **Status: live at <https://secret-santa-omega-eight.vercel.app>.**
+> Pushing to `main` deploys to production. Whether customers can order is
+> controlled by **Admin > Settings > Ordering is open**.
 
 ---
 
@@ -19,10 +19,10 @@ prepares and hand-delivers the gift within the school.
 | Concern            | Choice                                                          |
 | ------------------ | --------------------------------------------------------------- |
 | Framework          | Next.js 14 (App Router), React 18, TypeScript (strict)          |
-| Styling / UI       | Tailwind CSS 3, lucide-react, framer-motion                     |
+| Styling / UI       | Tailwind CSS 3, lucide-react; motion is CSS and the Web Animations API              |
 | Forms              | React Hook Form + Zod                                           |
 | Backend            | **Supabase** — Postgres, Auth, Storage (`@supabase/ssr`, `supabase-js`) |
-| Tests              | Vitest (unit + live security suite)                             |
+| Tests              | Vitest (unit, database, live security), Playwright (browser)                       |
 
 Money is always **integer santim** (1 ETB = 100 santim); no floating point on currency.
 
@@ -56,6 +56,7 @@ Money is always **integer santim** (1 ETB = 100 santim); no floating point on cu
 | 0014 | Foreign-key indexes, RLS initplan optimization |
 | 0015 | Simplified checkout: no recipient, optional transaction reference, `purchaser_section` (required for Grade 9) |
 | 0016 | Every gift is anonymous: a trigger forces `reveal_purchaser` to false |
+| 0017 | Flat ETB 70 gift wrapping charged by `create_order`; `admin_delete_product` |
 
 To recreate the database in a fresh project, apply the migrations in order and
 then run `seed.sql`.
@@ -77,6 +78,21 @@ npm run dev                     # http://localhost:3000
 | `npm test`              | Unit tests (no network)                            |
 | `npm run test:security` | **Live** tests against Supabase as an anonymous user (read-only or refused writes) |
 | `npm run build`         | Production build                                   |
+| `npm run test:e2e`      | Browser tests of the whole shop (see below)        |
+
+### Testing the whole shop locally
+
+`scripts/local` runs the real migrations in an in-memory Postgres behind a
+small stand-in for the Supabase API, so orders, uploads and admin actions can
+be tried without touching the live project. Its sign-ins work only there.
+
+```bash
+npm run local:db                              # terminal 1
+npm run local:build && npm run local:start    # terminal 2, http://localhost:3200
+npm run test:e2e                              # terminal 3, needs Google Chrome
+```
+
+The admin suite deletes products, so restart `local:db` before a second run.
 
 ### Environment variables
 
@@ -113,13 +129,19 @@ a notice.
 ## How it works
 
 ### Storefront
-- Products, categories and settings are read live from Supabase through
-  SECURITY DEFINER functions that never return internal cost.
-- **Surprise Me** picks only *published and available* products and never
-  repeats the previous pick.
-- The cart lives in `localStorage` and is reconciled against live products at
-  checkout. Removed or unavailable items are dropped with a notice, and prices
-  are refreshed.
+- Products and settings are read through SECURITY DEFINER functions that never
+  return internal cost. The homepage's list is cached for up to a minute and
+  refreshed when an administrator changes something. The cart, checkout and
+  `create_order` always use live data.
+- **Surprise Me** picks only *published and available* products and shows every
+  gift once before repeating. It never adds anything to the cart by itself.
+- The cart lives in `localStorage` and is compared with the live shop when it
+  opens and at checkout. Unavailable gifts are removed with a notice, and
+  prices are refreshed.
+- Products without an uploaded photo show an original illustration labelled
+  "Sample" (`scripts/render`).
+- Decorative motion pauses off screen and stops for visitors who prefer
+  reduced motion.
 
 ### Checkout (guest)
 Three steps: **your details** (name, grade, phone, plus **section, which is
@@ -129,10 +151,11 @@ collected and no transaction reference is asked. Every gift is anonymous:
 there is no option to reveal the buyer's name, and the database enforces it.
 
 1. The receipt goes to `POST /api/receipts`. The server checks the real file
-   type by magic bytes (JPG/PNG/PDF, max 8 MB), applies a per-IP rate limit,
+   type by magic bytes (JPG/PNG/PDF, max 4 MB; the browser shrinks larger
+   photos first), applies a per-IP rate limit,
    and stores the file privately under a random path.
 2. The order is created **only** by the `create_order` RPC, which:
-   - recalculates every price and the wrap fee from the database and rejects a
+   - recalculates every price and the flat ETB 70 wrap fee, and rejects a
      mismatched expected total
    - validates the phone number, grade, section (Grade 9), message length
      and item count; any recipient data sent is ignored
@@ -177,8 +200,9 @@ cost, so profit is shown as incomplete. Pending amounts and paid-then-cancelled
 orders are shown separately.
 
 ### Products
-Create, edit, publish or hide, mark unavailable, **archive and restore**
-(products are never hard-deleted, so past orders keep their items). Up to 6
+Create, edit, publish or hide, mark unavailable, **archive and restore**,
+or **delete**. Deleting is decided by the database: a product that appears in
+any order is archived instead, so past orders keep their items. Up to 6
 photos per product: validated, resized in the browser to at most 1600px
 WebP/JPEG, with replace, remove and main-photo selection. Storage objects are
 cleaned up on removal or a failed save.
@@ -257,8 +281,6 @@ Do this within **30 days** of the last delivery.
 
 ## Going-live checklist
 
-These steps are deliberately **not done** yet.
-
 1. Create the real administrator (see [Admin onboarding](#admin-onboarding)).
 2. **Settings → Maintenance → Remove demo data** (seeded demo products and
    orders).
@@ -269,10 +291,10 @@ These steps are deliberately **not done** yet.
    **Ordering is open** on. The dashboard shows a readiness banner until the
    store is ready.
 
-### Deployment preparation (not deployed)
+### Deployment
 
-- Any Node 18+ host that runs `next build && next start` works, for example
-  Vercel.
+- Vercel builds `main` automatically, with functions in Dublin beside the database.
+- Any Node 18+ host that runs `next build && next start` also works.
 - Set only the two `NEXT_PUBLIC_SUPABASE_*` variables.
 - In Supabase → Authentication → URL configuration, set the Site URL to the
   production domain.
@@ -287,10 +309,10 @@ These steps are deliberately **not done** yet.
 
 ```
 app/
-  (store)/              Storefront: home, checkout, order confirmation
+  (store)/              Storefront: home, our cause, checkout, confirmation
   admin/                Dashboard: login, overview, products, orders, payments,
                         fulfillment, finance, settings
-  api/receipts/         Server-side receipt upload
+  api/                  Receipt upload, live catalogue, cache refresh
 components/             UI system, storefront, checkout, admin
 lib/
   supabase/             Browser / server / middleware clients, generated types
@@ -299,10 +321,11 @@ lib/
   finance.ts, csv.ts, image.ts, file-signature.ts, rate-limit.ts, …
 middleware.ts           /admin route guard
 supabase/
-  migrations/           0001–0014
+  migrations/           0001–0017
   seed.sql              Categories, settings, flagged demo data
   snippets/             grant-admin, revoke-admin, end-of-season-deletion
-tests/                  Unit tests; tests/security = live anonymous-access suite
+tests/                  Unit tests; security = live anonymous-access suite,
+                        database = migrations in Postgres, e2e = browser
 ```
 
 ---
