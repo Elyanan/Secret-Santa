@@ -257,12 +257,23 @@ export function CheckoutClient({
   };
 
   // --- Loading / empty states -------------------------------------------
-  if (!hydrated || phase === "done") {
+  if (!hydrated) {
+    return (
+      <div className="site-container py-8 sm:py-12">
+        <CheckoutHeading />
+        <div role="status" className="flex min-h-[50vh] items-center justify-center">
+          <StarLoader className="h-12 w-12 text-champagne" />
+          <span className="sr-only">Loading your cart</span>
+        </div>
+      </div>
+    );
+  }
+  if (phase === "done") {
     return (
       <div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
         <StarLoader className="h-12 w-12 text-champagne" />
         <p className="font-serif text-2xl text-cranberry">
-          {phase === "done" ? "Your order is in. One moment" : "Wrapping things up"}
+          Your order is in. One moment
         </p>
       </div>
     );
@@ -304,13 +315,7 @@ export function CheckoutClient({
 
   return (
     <div className="site-container py-8 sm:py-12">
-      <ButtonLink href="/#gifts" variant="ghost" size="md" className="-ml-4 px-4">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Keep shopping
-      </ButtonLink>
-      <h1 className="serif-display mt-2 text-4xl text-cranberry sm:text-5xl">Checkout</h1>
-      <p className="mt-2 text-lg text-charcoal/80">
-        No account needed. Send the payment, upload the receipt, and we do the rest.
-      </p>
+      <CheckoutHeading />
       {cartNotice && (
         <p role="status" className="mt-5 flex items-start gap-3 rounded-2xl border border-champagne bg-champagne/20 p-4">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-champagne-dark" aria-hidden />
@@ -543,5 +548,20 @@ function ReviewDialog({
         </p>
       </div>
     </Dialog>
+  );
+}
+
+/** Part of the first server response, so the page never opens on a bare loader. */
+function CheckoutHeading() {
+  return (
+    <>
+      <ButtonLink href="/#gifts" variant="ghost" size="md" className="-ml-4 px-4">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Keep shopping
+      </ButtonLink>
+      <h1 className="serif-display mt-2 text-4xl text-cranberry sm:text-5xl">Checkout</h1>
+      <p className="mt-2 text-lg text-charcoal/80">
+        No account needed. Send the payment, upload the receipt, and we do the rest.
+      </p>
+    </>
   );
 }

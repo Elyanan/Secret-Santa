@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useState } from "react";
 import { Check, Info } from "lucide-react";
 import { useCart, type CartToast } from "./cart-context";
 import { ProductImage } from "@/components/product/product-image";
@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 /** Drops down beside the cart icon, where the gift has just landed. */
 export function AddToCartToast() {
   const { toast, openCart } = useCart();
-  const last = useRef<CartToast | null>(null);
-  if (toast) last.current = toast;
+  // Keep the last message on screen while it slides away.
+  const [shown, setShown] = useState<CartToast | null>(null);
+  if (toast && toast !== shown) setShown(toast);
   const { mounted, state } = useMounted(!!toast);
-  const shown = last.current;
 
   return (
     <div

@@ -114,7 +114,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
   const [wrapUnitCost, setWrapUnitCost] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const noticeTimer = useRef<number>();
+  const noticeTimer = useRef<number | undefined>(undefined);
   const lastLoad = useRef(0);
 
   const notify = useCallback((tone: Notice["tone"], message: string) => {

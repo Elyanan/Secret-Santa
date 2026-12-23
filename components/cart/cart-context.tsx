@@ -82,7 +82,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<CartToast | null>(null);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   const toastId = useRef(0);
   // The latest lines, readable synchronously so rapid taps never miscount.
   const current = useRef<CartItem[]>([]);

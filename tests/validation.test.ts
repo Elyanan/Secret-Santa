@@ -129,3 +129,30 @@ describe("receipt file validation", () => {
     ).not.toBeNull();
   });
 });
+
+describe("messages shown to people", () => {
+  const messages = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
+    r.success ? [] : r.error!.issues.map((i) => i.message);
+
+  it("explains every empty checkout field in plain words", () => {
+    const empty = { purchaser: { fullName: " ", grade: "", section: "", phone: "" }, message: "" };
+    expect(messages(checkoutSchema.safeParse(empty))).toEqual(
+      expect.arrayContaining([
+        "Please enter your full name",
+        "Please select a grade",
+        "Please enter your phone number",
+        "Please choose a payment method",
+      ]),
+    );
+  });
+
+  it("never falls back to a generic message in the product form", () => {
+    const bad = {
+      name: "x".repeat(81), category: "", price: Number.NaN, cost: 2_000_000,
+      description: "x".repeat(601), available: true, published: true,
+    };
+    const shown = messages(productFormSchema.safeParse(bad));
+    expect(shown).toHaveLength(5);
+    expect(shown.join(" ")).not.toMatch(/invalid input/i);
+  });
+});

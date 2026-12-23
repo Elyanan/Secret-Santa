@@ -11,8 +11,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 
-export function getSupabaseServerClient() {
-  const cookieStore = cookies();
+export async function getSupabaseServerClient() {
+  const cookieStore = await cookies();
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -28,7 +28,7 @@ export function getSupabaseServerClient() {
             );
           } catch {
             // Called from a Server Component — cookie writes are handled by
-            // middleware. Safe to ignore here.
+            // proxy.ts. Safe to ignore here.
           }
         },
       },

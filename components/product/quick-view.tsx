@@ -35,7 +35,7 @@ export function QuickView({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const picture = useRef<HTMLDivElement>(null);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
 
   // Start fresh whenever a different product is shown.
   useEffect(() => {

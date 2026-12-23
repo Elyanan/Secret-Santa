@@ -3,6 +3,7 @@ import { OrderConfirmation } from "@/components/checkout/order-confirmation";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
-export default function OrderPage({ params }: { params: { reference: string } }) {
-  return <OrderConfirmation reference={decodeURIComponent(params.reference)} />;
+export default async function OrderPage({ params }: { params: Promise<{ reference: string }> }) {
+  const { reference } = await params;
+  return <OrderConfirmation reference={decodeURIComponent(reference)} />;
 }

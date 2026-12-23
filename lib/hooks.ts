@@ -55,9 +55,11 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Escape to close, Tab stays inside, focus returns to where it was. */
-export function useFocusTrap(open: boolean, ref: RefObject<HTMLElement>, onClose: () => void) {
+export function useFocusTrap(open: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void) {
   const close = useRef(onClose);
-  close.current = onClose;
+  useEffect(() => {
+    close.current = onClose;
+  });
 
   useEffect(() => {
     if (!open) return;

@@ -7,8 +7,10 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export async function POST() {
-  const { data: isAdmin } = await getSupabaseServerClient().rpc("is_admin");
+  const supabase = await getSupabaseServerClient();
+  const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  revalidateTag(CATALOG_TAG);
+  // Expire at once: the next visitor must not see a deleted product.
+  revalidateTag(CATALOG_TAG, { expire: 0 });
   return NextResponse.json({ ok: true });
 }

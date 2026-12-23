@@ -18,7 +18,7 @@ prepares and hand-delivers the gift within the school.
 
 | Concern            | Choice                                                          |
 | ------------------ | --------------------------------------------------------------- |
-| Framework          | Next.js 14 (App Router), React 18, TypeScript (strict)          |
+| Framework          | Next.js 16 (App Router), React 19, TypeScript (strict)          |
 | Styling / UI       | Tailwind CSS 3, lucide-react; motion is CSS and the Web Animations API              |
 | Forms              | React Hook Form + Zod                                           |
 | Backend            | **Supabase** — Postgres, Auth, Storage (`@supabase/ssr`, `supabase-js`) |
@@ -119,7 +119,7 @@ created by the project owner.
    replacing the email and display name.
 3. Sign in at `/admin/login`.
 
-An Auth user without an `admin_profiles` row is refused by both the middleware
+An Auth user without an `admin_profiles` row is refused by both `proxy.ts`
 and every admin RPC. To remove access, run [`revoke-admin.sql`](supabase/snippets/revoke-admin.sql).
 Sessions expire normally; an expired session redirects to the login page with
 a notice.
@@ -230,7 +230,7 @@ injection.
     `YYYY-MM/uuid.ext` path. Admins read via short-lived signed URLs.
 - **Auth.**
   - Public sign-up is disabled.
-  - `/admin/*` is guarded by middleware (`getUser` plus `is_admin`) and, again,
+  - `/admin/*` is guarded by `proxy.ts` (`getUser` plus `is_admin`) and, again,
     by every RPC.
 - **Live security tests** (`npm run test:security`) prove an anonymous client
   cannot read or modify private data.
@@ -294,7 +294,7 @@ Do this within **30 days** of the last delivery.
 ### Deployment
 
 - Vercel builds `main` automatically, with functions in Dublin beside the database.
-- Any Node 18+ host that runs `next build && next start` also works.
+- Any Node 22+ host that runs `next build && next start` also works.
 - Set only the two `NEXT_PUBLIC_SUPABASE_*` variables.
 - In Supabase → Authentication → URL configuration, set the Site URL to the
   production domain.
@@ -319,7 +319,7 @@ lib/
   data/                 Storefront queries, admin API, row mappers
   fulfillment.ts        Transition rules (mirrors the database)
   finance.ts, csv.ts, image.ts, file-signature.ts, rate-limit.ts, …
-middleware.ts           /admin route guard
+proxy.ts                /admin route guard
 supabase/
   migrations/           0001–0017
   seed.sql              Categories, settings, flagged demo data

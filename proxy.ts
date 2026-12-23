@@ -7,7 +7,7 @@ import { updateSession } from "@/lib/supabase/middleware";
  * /admin page other than the login screen. Server-side authorization — RLS
  * is the ultimate guard, this just keeps the UX clean.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { response, supabase, user } = await updateSession(request);
   const path = request.nextUrl.pathname;
   const isLogin = path === "/admin/login";

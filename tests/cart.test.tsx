@@ -23,12 +23,13 @@ const productB: Product = {
 
 let api: ReturnType<typeof useCart>;
 
-function Probe() {
-  api = useCart();
+function Probe({ onRender }: { onRender: (cart: ReturnType<typeof useCart>) => void }) {
+  const cart = useCart();
+  onRender(cart);
   return (
     <div>
-      <span data-testid="count">{api.count}</span>
-      <span data-testid="subtotal">{api.subtotal}</span>
+      <span data-testid="count">{cart.count}</span>
+      <span data-testid="subtotal">{cart.subtotal}</span>
     </div>
   );
 }
@@ -36,7 +37,7 @@ function Probe() {
 function setup() {
   render(
     <CartProvider>
-      <Probe />
+      <Probe onRender={(cart) => (api = cart)} />
     </CartProvider>,
   );
 }

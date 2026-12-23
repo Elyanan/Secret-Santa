@@ -1,11 +1,13 @@
-import { z } from "zod";
-import { GRADES, requiresSection } from "@/lib/types";
+import * as z from "zod/mini";
+import { GRADES, PRODUCT_CATEGORIES, requiresSection } from "@/lib/types";
 import { isValidEthiopianPhone } from "@/lib/utils";
 
-const gradeSchema = z.enum(
-  GRADES as [string, ...string[]],
-  { errorMap: () => ({ message: "Please select a grade" }) },
-);
+// The site's Content-Security-Policy forbids eval, which zod otherwise tries.
+z.config({ jitless: true });
+
+const gradeSchema = z.enum(GRADES as [string, ...string[]], {
+  error: "Please select a grade",
+});
 
 /**
  * Checkout form schema. Gift recipients are not collected (the recipient
@@ -18,29 +20,39 @@ export const checkoutSchema = z.object({
     .object({
       fullName: z
         .string()
-        .trim()
-        .min(2, "Please enter your full name")
-        .max(80, "That name is too long"),
+        .check(
+          z.trim(),
+          z.minLength(2, "Please enter your full name"),
+          z.maxLength(80, "That name is too long"),
+        ),
       grade: gradeSchema,
-      section: z.string().trim().max(40, "That section is too long").optional(),
+      section: z.optional(
+        z.string().check(z.trim(), z.maxLength(40, "That section is too long")),
+      ),
       phone: z
         .string()
-        .trim()
-        .min(1, "Please enter your phone number")
-        .refine(isValidEthiopianPhone, "Enter a valid Ethiopian phone number"),
+        .check(
+          z.trim(),
+          z.minLength(1, "Please enter your phone number"),
+          z.refine(isValidEthiopianPhone, "Enter a valid Ethiopian phone number"),
+        ),
     })
-    .superRefine((p, ctx) => {
-      if (requiresSection(p.grade) && !p.section?.trim()) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["section"],
-          message: "Please enter your section",
-        });
-      }
-    }),
-  message: z.string().trim().max(280, "Message is too long").optional(),
+    .check(
+      z.superRefine((p, ctx) => {
+        if (requiresSection(p.grade) && !p.section?.trim()) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["section"],
+            message: "Please enter your section",
+          });
+        }
+      }),
+    ),
+  message: z.optional(
+    z.string().check(z.trim(), z.maxLength(280, "Message is too long")),
+  ),
   paymentMethod: z.enum(["Telebirr", "CBE"], {
-    errorMap: () => ({ message: "Please choose a payment method" }),
+    error: "Please choose a payment method",
   }),
 });
 
@@ -79,28 +91,39 @@ export function validateReceiptFile(file: File): string | null {
 }
 
 // --- Admin: product form -------------------------------------------------
-import { PRODUCT_CATEGORIES } from "@/lib/types";
-
 export const productFormSchema = z.object({
-  name: z.string().trim().min(2, "Enter a product name").max(80),
+  name: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(2, "Enter a product name"),
+      z.maxLength(80, "That name is too long"),
+    ),
   category: z.enum(PRODUCT_CATEGORIES as [string, ...string[]], {
-    errorMap: () => ({ message: "Choose a category" }),
+    error: "Choose a category",
   }),
   price: z
-    .number({ invalid_type_error: "Enter a price" })
-    .positive("Price must be greater than 0")
-    .max(1_000_000, "That price looks too high"),
-  cost: z
-    .number({ invalid_type_error: "Enter a valid cost" })
-    .min(0, "Cost cannot be negative")
-    .max(1_000_000)
-    .optional(),
+    .number({ error: "Enter a price" })
+    .check(
+      z.positive("Price must be greater than 0"),
+      z.maximum(1_000_000, "That price looks too high"),
+    ),
+  cost: z.optional(
+    z
+      .number({ error: "Enter a valid cost" })
+      .check(
+        z.nonnegative("Cost cannot be negative"),
+        z.maximum(1_000_000, "That cost looks too high"),
+      ),
+  ),
   description: z
     .string()
-    .trim()
-    .min(10, "Add a short description (at least 10 characters)")
-    .max(600),
-  image: z.string().trim().optional(),
+    .check(
+      z.trim(),
+      z.minLength(10, "Add a short description (at least 10 characters)"),
+      z.maxLength(600, "That description is too long"),
+    ),
+  image: z.optional(z.string().check(z.trim())),
   available: z.boolean(),
   published: z.boolean(),
 });
