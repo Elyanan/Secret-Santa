@@ -8,7 +8,7 @@ Guests order without an account and pay by **manual Telebirr or CBE transfer**,
 uploading a receipt. A single administrator verifies each payment, then
 prepares and hand-delivers the gift within the school.
 
-> **Status: live at <https://secret-santa-omega-eight.vercel.app>.**
+> **Status: live at <https://yenetasecretsanta.vercel.app>.**
 > Pushing to `main` deploys to production. Whether customers can order is
 > controlled by **Admin > Settings > Ordering is open**.
 
