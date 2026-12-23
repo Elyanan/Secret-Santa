@@ -8,6 +8,7 @@
 
 # next.js
 /.next/
+/.next-local*/
 /out/
 
 # production
@@ -33,3 +34,4 @@ next-env.d.ts
 # vercel
 .vercel
 .e2e-fixtures/
+__pycache__/

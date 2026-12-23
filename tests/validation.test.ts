@@ -5,6 +5,7 @@ import {
   productFormSchema,
   validateReceiptFile,
   MAX_RECEIPT_BYTES,
+  MAX_RECEIPT_PHOTO_BYTES,
 } from "@/lib/validation";
 
 describe("Ethiopian phone validation", () => {
@@ -96,6 +97,14 @@ describe("product form schema", () => {
 });
 
 describe("receipt file validation", () => {
+  it("accepts large phone photos, which are resized before upload", () => {
+    expect(validateReceiptFile(makeFile("r.jpg", "image/jpeg", MAX_RECEIPT_BYTES + 1))).toBeNull();
+  });
+
+  it("rejects empty files", () => {
+    expect(validateReceiptFile(makeFile("r.jpg", "image/jpeg", 0))).not.toBeNull();
+  });
+
   const makeFile = (name: string, type: string, size: number) =>
     ({ name, type, size }) as File;
 
@@ -113,7 +122,10 @@ describe("receipt file validation", () => {
 
   it("rejects oversized files", () => {
     expect(
-      validateReceiptFile(makeFile("r.jpg", "image/jpeg", MAX_RECEIPT_BYTES + 1)),
+      validateReceiptFile(makeFile("r.pdf", "application/pdf", MAX_RECEIPT_BYTES + 1)),
+    ).not.toBeNull();
+    expect(
+      validateReceiptFile(makeFile("r.jpg", "image/jpeg", MAX_RECEIPT_PHOTO_BYTES + 1)),
     ).not.toBeNull();
   });
 });

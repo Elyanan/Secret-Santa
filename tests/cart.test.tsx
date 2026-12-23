@@ -85,4 +85,52 @@ describe("cart context", () => {
     act(() => api.clear());
     expect(screen.getByTestId("count").textContent).toBe("0");
   });
+
+  it("counts every tap, even several within one render", () => {
+    setup();
+    act(() => {
+      for (let i = 0; i < 10; i++) api.addItem(productA);
+    });
+    expect(screen.getByTestId("count").textContent).toBe("10");
+  });
+
+  it("stops at 99 of one gift and says so", () => {
+    setup();
+    act(() => api.addItem(productA, 98));
+    act(() => api.addItem(productA, 5));
+    expect(api.count).toBe(99);
+    expect(api.toast?.tone).toBe("limit");
+    act(() => api.addItem(productA));
+    expect(api.count).toBe(99);
+    act(() => api.updateQuantity("a", 500));
+    expect(api.count).toBe(99);
+  });
+
+  it("leaves gift wrapping off until asked, and remembers the choice", () => {
+    setup();
+    expect(api.giftWrap).toBe(false);
+    act(() => api.setGiftWrap(true));
+    expect(window.localStorage.getItem("ss-wrap-v1")).toBe("1");
+    act(() => api.clear());
+    expect(api.giftWrap).toBe(false);
+  });
+
+  it("drops gifts that left the shop and refreshes prices", () => {
+    setup();
+    act(() => api.addItem(productA));
+    act(() => api.addItem(productB));
+    let message: string | null = null;
+    act(() => {
+      message = api.syncWithShop([{ ...productB, price: 16000 }]);
+    });
+    expect(api.items.map((i) => [i.product.id, i.product.price])).toEqual([["b", 16000]]);
+    expect(message).toContain("Gift A is no longer available");
+    expect(message).toContain("price of Gift B");
+  });
+
+  it("ignores damaged stored data", () => {
+    window.localStorage.setItem("ss-cart-v1", '{"not":"a list"}');
+    setup();
+    expect(api.count).toBe(0);
+  });
 });

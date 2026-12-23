@@ -114,6 +114,15 @@ run("anonymous visitors (RLS / grants)", () => {
       expect(error).not.toBeNull();
     });
 
+    it("cannot delete products, directly or through the admin function", async () => {
+      // FAKE_ID matches no product, so nothing could be lost even if this
+      // protection were ever broken.
+      const direct = await anon.from("products").delete().eq("id", FAKE_ID).select("id");
+      expect(direct.error).not.toBeNull();
+      const rpc = await anon.rpc("admin_delete_product", { p_product_id: FAKE_ID });
+      expect(rpc.error?.code).toBe("42501");
+    });
+
     it("cannot insert orders directly (must go through create_order)", async () => {
       const { error } = await anon.from("orders").insert({
         reference: "SS-HACKED",
