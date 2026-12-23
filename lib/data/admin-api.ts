@@ -54,6 +54,7 @@ const FRIENDLY: Record<string, string> = {
   payment_not_confirmed: "Confirm the payment before preparing or delivering this gift.",
   invalid_transition: "That status change isn't allowed from the order's current stage.",
   order_not_found: "Order not found — it may have been removed.",
+  product_not_found: "That product has already been deleted. Refresh to update the list.",
   products_archived_unpublished: "Restore the product before publishing it.",
   payment_details_incomplete:
     "Fill in the account holder, number and instructions before marking a method as configured.",
@@ -256,6 +257,34 @@ export async function archiveProduct(id: string): Promise<Product> {
   return mapAdminProduct(data as unknown as AdminProductRow);
 }
 
+export interface DeleteResult {
+  /** "archived" when past orders contain the product, so their records stay. */
+  outcome: "deleted" | "archived";
+}
+
+/**
+ * Delete a product. The database decides (admin_delete_product): a product
+ * nobody has ordered is removed for good, an ordered one is archived.
+ */
+export async function deleteProduct(id: string): Promise<DeleteResult> {
+  const { data, error } = await sb().rpc("admin_delete_product", { p_product_id: id });
+  if (error) fail(error, "Could not delete the product.");
+  const d = data as unknown as { outcome: DeleteResult["outcome"]; image_paths: string[] };
+  if (d.image_paths.length > 0) {
+    // The product is already gone; a leftover file is harmless.
+    await sb()
+      .storage.from(PRODUCT_IMAGE_BUCKET)
+      .remove(d.image_paths)
+      .catch(() => undefined);
+  }
+  return { outcome: d.outcome };
+}
+
+/** Ask the shop to show catalogue or settings changes straight away. */
+export function refreshStorefront(): void {
+  void fetch("/api/admin/revalidate", { method: "POST" }).catch(() => undefined);
+}
+
 export async function restoreProduct(id: string): Promise<Product> {
   const { data, error } = await sb()
     .from("products")
@@ -438,11 +467,11 @@ export async function saveWrapUnitCost(minor: number): Promise<void> {
 
 // --- Maintenance ---------------------------------------------------------------
 
-export async function purgeDemoData(): Promise<{ orders: number; products: number }> {
+export async function purgeDemoData(): Promise<{ orders: number; products: number; archived: number }> {
   const { data, error } = await sb().rpc("purge_demo_data");
   if (error) fail(error, "Could not remove demonstration data.");
-  const d = (data ?? {}) as { orders_deleted?: number; products_deleted?: number };
-  return { orders: d.orders_deleted ?? 0, products: d.products_deleted ?? 0 };
+  const d = (data ?? {}) as { orders_deleted?: number; products_deleted?: number; products_archived?: number };
+  return { orders: d.orders_deleted ?? 0, products: d.products_deleted ?? 0, archived: d.products_archived ?? 0 };
 }
 
 /** Delete receipt files older than 24h that never became an order. */

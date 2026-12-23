@@ -10,7 +10,7 @@ import "server-only";
  * where Row Level Security enforces access.
  */
 import type { PaymentSettings, Product } from "@/lib/types";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { getPublicSupabase } from "@/lib/supabase/public";
 import {
   mapSettings,
   mapStorefrontProduct,
@@ -24,32 +24,29 @@ export class DataUnavailableError extends Error {
   }
 }
 
-export const dataProvider = {
-  /** Storefront products — published and available only, no internal cost. */
-  async getPublishedProducts(): Promise<Product[]> {
-    const supabase = getSupabaseServerClient();
-    const { data, error } = await supabase.rpc("storefront_products");
-    if (error) {
-      console.error("storefront_products failed:", error.code);
-      throw new DataUnavailableError();
-    }
-    return ((data ?? []) as unknown as StorefrontProductJson[]).map(
-      mapStorefrontProduct,
-    );
-  },
+/** Cache tag cleared by /api/admin/revalidate after an administrator's change. */
+export const CATALOG_TAG = "catalog";
 
-  async getProductById(id: string): Promise<Product | undefined> {
-    const supabase = getSupabaseServerClient();
-    const { data, error } = await supabase.rpc("get_storefront_product", {
-      p_id: id,
-    });
-    if (error || !data) return undefined;
-    return mapStorefrontProduct(data as unknown as StorefrontProductJson);
-  },
+async function loadProducts(
+  supabase: ReturnType<typeof getPublicSupabase>,
+): Promise<Product[]> {
+  const { data, error } = await supabase.rpc("storefront_products");
+  if (error) {
+    console.error("storefront_products failed:", error.code);
+    throw new DataUnavailableError();
+  }
+  return ((data ?? []) as unknown as StorefrontProductJson[]).map(
+    mapStorefrontProduct,
+  );
+}
+
+export const dataProvider = {
+  /** Live storefront products: published and available only, no internal cost. */
+  getPublishedProducts: () => loadProducts(getPublicSupabase()),
 
   /** Public store + payment configuration (destination details only). */
   async getSettings(): Promise<PaymentSettings> {
-    const supabase = getSupabaseServerClient();
+    const supabase = getPublicSupabase();
     const [store, methods] = await Promise.all([
       supabase.from("store_settings").select("*").maybeSingle(),
       supabase.from("payment_methods").select("*"),
@@ -62,4 +59,10 @@ export const dataProvider = {
   },
 };
 
-export type DataProvider = typeof dataProvider;
+/**
+ * The homepage's copy of the catalogue, at most a minute old. The cart,
+ * checkout and create_order always check live data, so a stale card can never
+ * lead to a wrong price or an unavailable gift being ordered.
+ */
+export const getCachedProducts = () =>
+  loadProducts(getPublicSupabase({ revalidate: 60, tags: [CATALOG_TAG] }));

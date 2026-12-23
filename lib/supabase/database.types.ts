@@ -528,6 +528,7 @@ export type Database = {
         Args: { p_order_id: string; p_status: string }
         Returns: undefined
       }
+      admin_delete_product: { Args: { p_product_id: string }; Returns: Json }
       create_order: { Args: { payload: Json }; Returns: Json }
       gen_order_reference: { Args: Record<PropertyKey, never>; Returns: string }
       get_storefront_product: { Args: { p_id: string }; Returns: Json }
