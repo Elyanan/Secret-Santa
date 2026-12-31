@@ -92,7 +92,7 @@ npm run local:build && npm run local:start    # terminal 2, http://localhost:320
 npm run test:e2e                              # terminal 3, needs Google Chrome
 ```
 
-The admin suite deletes products, so restart `local:db` before a second run.
+The admin and categories suites change the catalogue, so restart `local:db` before a second run.
 
 ### Environment variables
 
@@ -140,6 +140,8 @@ a notice.
   prices are refreshed.
 - Products without an uploaded photo show an original illustration labelled
   "Sample" (`scripts/render`).
+- Gifts with several photos scroll sideways, on the card and in the details:
+  swipe on a phone, arrows or trackpad on a computer.
 - Decorative motion pauses off screen and stops for visitors who prefer
   reduced motion.
 
@@ -206,6 +208,12 @@ any order is archived instead, so past orders keep their items. Up to 6
 photos per product: validated, resized in the browser to at most 1600px
 WebP/JPEG, with replace, remove and main-photo selection. Storage objects are
 cleaned up on removal or a failed save.
+
+### Categories
+Add, rename, reorder or delete. The shop's filters follow this order and show
+only categories that have a gift for sale. Renaming keeps the products.
+Deleting a category in use first moves its products (archived ones too) to
+another one you choose; the database refuses to delete it otherwise.
 
 ### Orders
 Search (reference, name, section, phone), filters (grade, payment,

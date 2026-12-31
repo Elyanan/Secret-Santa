@@ -3,7 +3,7 @@
 import { memo, useRef } from "react";
 import { Plus } from "lucide-react";
 import type { Product } from "@/lib/types";
-import { ProductImage } from "./product-image";
+import { ProductPhotos } from "./product-photos";
 import { useCart } from "@/components/cart/cart-context";
 import { formatETB } from "@/lib/money";
 import { flyToCart } from "@/lib/fly-to-cart";
@@ -25,8 +25,9 @@ export const ProductCard = memo(function ProductCard({
       ref={card}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-champagne/30 bg-white shadow-soft transition duration-300 ease-settle hover:-translate-y-1 hover:shadow-lift"
     >
-      <ProductImage
+      <ProductPhotos
         product={product}
+        onOpen={() => onQuickView(product)}
         priority={priority}
         className="aspect-[4/5] w-full"
         imageClassName="transition-transform duration-500 ease-settle group-hover:scale-[1.06]"

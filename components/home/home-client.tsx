@@ -9,7 +9,7 @@ import { useCart } from "@/components/cart/cart-context";
 import { pickSurprise } from "@/lib/surprise";
 
 /** Owns the shared details dialog and the Surprise Me flow for the shop. */
-export function HomeClient({ products }: { products: Product[] }) {
+export function HomeClient({ products, categories }: { products: Product[]; categories: string[] }) {
   const { isOpen: cartOpen } = useCart();
   const [active, setActive] = useState<Product | null>(null);
   const [open, setOpen] = useState(false);
@@ -37,7 +37,7 @@ export function HomeClient({ products }: { products: Product[] }) {
 
   return (
     <>
-      <Catalog products={products} onQuickView={show} />
+      <Catalog products={products} categories={categories} onQuickView={show} />
       {products.length > 0 && <SurpriseButton onClick={surprise} hidden={open || cartOpen} />}
       <QuickView
         product={active}

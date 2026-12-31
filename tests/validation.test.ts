@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isValidEthiopianPhone } from "@/lib/utils";
 import {
+  categoryNameSchema,
   checkoutSchema,
   productFormSchema,
   validateReceiptFile,
@@ -93,6 +94,14 @@ describe("product form schema", () => {
         published: true,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("category name schema", () => {
+  it("trims names and refuses empty or very long ones", () => {
+    expect(categoryNameSchema.parse("  Toys ")).toBe("Toys");
+    expect(categoryNameSchema.safeParse("   ").success).toBe(false);
+    expect(categoryNameSchema.safeParse("x".repeat(31)).success).toBe(false);
   });
 });
 

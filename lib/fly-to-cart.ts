@@ -11,7 +11,8 @@ let inFlight = 0;
 export function flyToCart(source: Element | null | undefined) {
   const target = document.querySelector("[data-cart-target]");
   if (!target) return;
-  const img = source?.querySelector("img") ?? null;
+  // With several photos, the one on screen flies.
+  const img = source?.querySelector<HTMLImageElement>("[data-current] img") ?? source?.querySelector("img") ?? null;
   if (
     !img ||
     !img.complete ||

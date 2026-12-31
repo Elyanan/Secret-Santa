@@ -66,3 +66,17 @@ export const dataProvider = {
  */
 export const getCachedProducts = () =>
   loadProducts(getPublicSupabase({ revalidate: 60, tags: [CATALOG_TAG] }));
+
+/**
+ * Category names in the administrator's order. Only the order of the filters
+ * depends on this, so a failure must not take the homepage down.
+ */
+export async function getCachedCategoryNames(): Promise<string[]> {
+  const { data, error } = await getPublicSupabase({ revalidate: 60, tags: [CATALOG_TAG] })
+    .from("categories")
+    .select("name")
+    .order("display_order")
+    .order("name");
+  if (error) console.error("categories load failed:", error.code);
+  return (data ?? []).map((c) => c.name);
+}

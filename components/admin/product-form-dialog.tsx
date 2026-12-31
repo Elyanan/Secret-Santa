@@ -4,8 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
-import type { Product, ProductCategory, ProductImage } from "@/lib/types";
-import { PRODUCT_CATEGORIES } from "@/lib/types";
+import type { Product, ProductImage } from "@/lib/types";
 import { productFormSchema, type ProductFormValues } from "@/lib/validation";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,7 +26,7 @@ interface QueuedPhoto {
 
 const EMPTY: ProductFormValues = {
   name: "",
-  category: "" as ProductCategory,
+  category: "",
   price: undefined as unknown as number,
   cost: undefined,
   description: "",
@@ -50,7 +49,7 @@ export function ProductFormDialog({
   onClose: () => void;
   product: Product | null;
 }) {
-  const { products, saveProduct, uploadImages, removeImage, setPrimaryImage, notify } =
+  const { products, categories, saveProduct, uploadImages, removeImage, setPrimaryImage, notify } =
     useAdminStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [queued, setQueued] = useState<QueuedPhoto[]>([]);
@@ -172,7 +171,7 @@ export function ProductFormDialog({
     setSaving(true);
     const saved = await saveProduct(product?.id ?? null, {
       name: values.name.trim(),
-      category: values.category as ProductCategory,
+      category: values.category,
       price: toMinor(values.price),
       cost: values.cost != null && !Number.isNaN(values.cost) ? toMinor(values.cost) : undefined,
       description: values.description.trim(),
@@ -218,7 +217,7 @@ export function ProductFormDialog({
           {/* Photos */}
           <Field
             label="Product photos"
-            hint={`Up to ${MAX_IMAGES_PER_PRODUCT} photos (JPG, PNG, WebP or AVIF). Photos are resized and optimised automatically. The starred photo is shown first.`}
+            hint={`Up to ${MAX_IMAGES_PER_PRODUCT} photos (JPG, PNG, WebP or AVIF). Photos are resized and optimised automatically. The starred photo is shown first, and customers can swipe through the rest.`}
             error={photoError ?? undefined}
           >
             <div className="flex flex-wrap gap-3">
@@ -320,9 +319,9 @@ export function ProductFormDialog({
                 <option value="" disabled>
                   Select category
                 </option>
-                {PRODUCT_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
                   </option>
                 ))}
               </Select>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Gift } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { sampleImage } from "@/lib/sample-images";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ export function ProductImage({
   sizes?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
-  const Icon = CATEGORY_ICONS[product.category];
+  const Icon = CATEGORY_ICONS[product.category] ?? Gift;
   const photo = product.image && failed !== product.image ? product.image : null;
   const sample = photo ? null : sampleImage(product.slug);
   const showSample = sample && failed !== sample.src;

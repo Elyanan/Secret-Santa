@@ -25,7 +25,6 @@ import type {
   OrderStatusEvent,
   PaymentSettings,
   Product,
-  ProductCategory,
   ProductImage,
 } from "@/lib/types";
 import { optimizeImage, validateProductImage, MAX_IMAGE_UPLOAD_BYTES } from "@/lib/image";
@@ -63,6 +62,9 @@ const FRIENDLY: Record<string, string> = {
   payment_number_invalid: "Please check the account number — it looks too short.",
   store_settings_note_len: "The site note is too long (maximum 400 characters).",
   payment_methods_instr_len: "Payment instructions are too long (maximum 600 characters).",
+  categories_name_key: "There is already a category with that name.",
+  products_category_id_fkey:
+    "Some products still use this category. Refresh, then choose where to move them.",
   products_slug_key: "A product with a similar name already exists. Please try again.",
 };
 
@@ -107,7 +109,7 @@ export async function signOut() {
 // --- Loads -------------------------------------------------------------------
 
 export async function fetchCategories(): Promise<CategoryRow[]> {
-  const { data, error } = await sb().from("categories").select("*").order("display_order");
+  const { data, error } = await sb().from("categories").select("*").order("display_order").order("name");
   if (error) fail(error, "Could not load categories.");
   return data ?? [];
 }
@@ -160,11 +162,49 @@ export async function fetchOrderHistory(orderId: string): Promise<OrderStatusEve
   return (data ?? []).map(mapStatusEvent);
 }
 
+// --- Categories --------------------------------------------------------------
+
+export async function createCategory(name: string, displayOrder: number): Promise<void> {
+  const { error } = await sb()
+    .from("categories")
+    .insert({ name, slug: slugify(name), display_order: displayOrder });
+  if (error) fail(error, "Could not add the category.");
+}
+
+/** Products point at the category's id, so they follow a new name by themselves. */
+export async function renameCategory(id: string, name: string): Promise<void> {
+  const { error } = await sb().from("categories").update({ name }).eq("id", id).select("id").single();
+  if (error) fail(error, "Could not rename the category.");
+}
+
+/** Save the order given, writing only the rows whose position changed. */
+export async function reorderCategories(ordered: CategoryRow[]): Promise<void> {
+  for (const [i, c] of ordered.entries()) {
+    if (c.display_order === i + 1) continue;
+    const { error } = await sb().from("categories").update({ display_order: i + 1 }).eq("id", c.id);
+    if (error) fail(error, "Could not save the new order.");
+  }
+}
+
+/**
+ * Delete a category, first moving its products (archived ones too) elsewhere.
+ * The database refuses to delete a category that still has products.
+ */
+export async function deleteCategory(id: string, moveTo?: string): Promise<void> {
+  if (moveTo) {
+    const moved = await sb().from("products").update({ category_id: moveTo }).eq("category_id", id);
+    if (moved.error) fail(moved.error, "Could not move the products.");
+  }
+  const { error } = await sb().from("categories").delete().eq("id", id);
+  if (error) fail(error, "Could not delete the category.");
+}
+
 // --- Products ----------------------------------------------------------------
 
 export interface ProductInput {
   name: string;
-  category: ProductCategory;
+  /** Category name. */
+  category: string;
   /** minor units */
   price: number;
   /** minor units, optional */
@@ -187,7 +227,7 @@ function slugify(name: string): string {
   return `${base || "gift"}-${suffix}`;
 }
 
-function categoryId(categories: CategoryRow[], name: ProductCategory): string {
+function categoryId(categories: CategoryRow[], name: string): string {
   const c = categories.find((x) => x.name === name);
   if (!c) throw new AdminApiError(`Unknown category "${name}".`);
   return c.id;

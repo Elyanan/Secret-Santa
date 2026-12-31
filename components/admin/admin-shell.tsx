@@ -14,6 +14,7 @@ import {
   Receipt,
   Settings,
   ShoppingCart,
+  Tags,
   Truck,
   Wallet,
   X,
@@ -27,6 +28,7 @@ import { AdminToast } from "./admin-toast";
 const NAV: { label: string; href: string; icon: LucideIcon }[] = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Products", href: "/admin/products", icon: Package },
+  { label: "Categories", href: "/admin/categories", icon: Tags },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { label: "Payments", href: "/admin/payments", icon: Receipt },
   { label: "Fulfillment", href: "/admin/fulfillment", icon: Truck },

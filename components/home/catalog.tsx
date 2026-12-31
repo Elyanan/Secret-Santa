@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { PackageSearch, Search, X } from "lucide-react";
-import type { Product, ProductCategory } from "@/lib/types";
-import { PRODUCT_CATEGORIES } from "@/lib/types";
+import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product/product-card";
 import { Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,25 +16,28 @@ type SortKey = "featured" | "price-asc" | "price-desc" | "name";
 
 export function Catalog({
   products,
+  categories,
   onQuickView,
 }: {
   products: Product[];
+  /** Category names in display order. */
+  categories: string[];
   onQuickView: (product: Product) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<ProductCategory | "All">("All");
+  const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<SortKey>("featured");
 
   // Only show categories that actually have products.
   const availableCategories = useMemo(() => {
     const present = new Set(products.map((p) => p.category));
-    return PRODUCT_CATEGORIES.filter((c) => present.has(c));
-  }, [products]);
+    return [...new Set([...categories, ...present])].filter((c) => present.has(c));
+  }, [products, categories]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = products.filter((p) => {
-      const matchesCategory = category === "All" || p.category === category;
+      const matchesCategory = category === null || p.category === category;
       const matchesQuery =
         q === "" ||
         p.name.toLowerCase().includes(q) ||
@@ -59,11 +61,11 @@ export function Catalog({
     return list;
   }, [products, query, category, sort]);
 
-  const isFiltered = query !== "" || category !== "All" || sort !== "featured";
+  const isFiltered = query !== "" || category !== null || sort !== "featured";
 
   const clearFilters = () => {
     setQuery("");
-    setCategory("All");
+    setCategory(null);
     setSort("featured");
   };
 
@@ -110,9 +112,12 @@ export function Catalog({
           aria-label="Gift categories"
           className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0 lg:gap-1.5"
         >
-          {(["All", ...availableCategories] as const).map((c) => (
+          <CategoryChip active={category === null} onClick={() => setCategory(null)}>
+            All gifts
+          </CategoryChip>
+          {availableCategories.map((c) => (
             <CategoryChip key={c} active={category === c} onClick={() => setCategory(c)}>
-              {c === "All" ? "All gifts" : c}
+              {c}
             </CategoryChip>
           ))}
         </div>
@@ -120,7 +125,7 @@ export function Catalog({
         <div className="mt-6 flex min-h-11 items-center justify-between gap-4 text-charcoal/80">
           <p aria-live="polite">
             {filtered.length} {filtered.length === 1 ? "gift" : "gifts"}
-            {category !== "All" && ` in ${category}`}
+            {category !== null && ` in ${category}`}
           </p>
           {isFiltered && (
             <button

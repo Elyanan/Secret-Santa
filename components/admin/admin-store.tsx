@@ -84,6 +84,12 @@ interface AdminStoreValue {
   uploadImages: (productId: string, files: File[]) => Promise<boolean>;
   removeImage: (productId: string, image: ProductImage) => Promise<boolean>;
   setPrimaryImage: (productId: string, imageId: string) => Promise<boolean>;
+  // categories
+  saveCategory: (id: string | null, name: string) => Promise<boolean>;
+  /** Move a category one place up (-1) or down (1). */
+  moveCategory: (id: string, by: -1 | 1) => Promise<boolean>;
+  /** Products in the category are moved to `moveTo` first. */
+  deleteCategory: (id: string, moveTo?: string) => Promise<boolean>;
   // orders / payments / fulfillment
   approvePayment: (id: string) => Promise<boolean>;
   rejectPayment: (id: string, reason?: string) => Promise<boolean>;
@@ -282,6 +288,43 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       replaceProduct(await api.fetchProduct(productId));
     }, "Main photo updated.")) !== null;
 
+  // --- categories -----------------------------------------------------------------
+  /** Products carry their category's name, so keep them in step. */
+  const recategorize = (from: string | undefined, to: string | undefined) => {
+    if (from == null || to == null || from === to) return;
+    setProducts((prev) => prev.map((p) => (p.category === from ? { ...p, category: to } : p)));
+  };
+  const categoryName = (id?: string) => categories.find((c) => c.id === id)?.name;
+
+  const saveCategory: AdminStoreValue["saveCategory"] = async (id, name) =>
+    (await attempt(async () => {
+      if (id) {
+        await api.renameCategory(id, name);
+        recategorize(categoryName(id), name);
+      } else {
+        await api.createCategory(name, Math.max(0, ...categories.map((c) => c.display_order)) + 1);
+      }
+      setCategories(await api.fetchCategories());
+    }, id ? "Category renamed." : "Category added.")) !== null;
+
+  const moveCategory: AdminStoreValue["moveCategory"] = async (id, by) =>
+    (await attempt(async () => {
+      const at = categories.findIndex((c) => c.id === id);
+      const to = at + by;
+      if (at < 0 || to < 0 || to >= categories.length) return;
+      const next = [...categories];
+      [next[at], next[to]] = [next[to], next[at]];
+      await api.reorderCategories(next);
+      setCategories(await api.fetchCategories());
+    })) !== null;
+
+  const deleteCategory: AdminStoreValue["deleteCategory"] = async (id, moveTo) =>
+    (await attempt(async () => {
+      await api.deleteCategory(id, moveTo);
+      recategorize(categoryName(id), categoryName(moveTo));
+      setCategories(await api.fetchCategories());
+    }, "Category deleted.")) !== null;
+
   // --- orders ---------------------------------------------------------------------
   const approvePayment: AdminStoreValue["approvePayment"] = async (id) =>
     (await attempt(async () => {
@@ -383,6 +426,9 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     uploadImages,
     removeImage,
     setPrimaryImage,
+    saveCategory,
+    moveCategory,
+    deleteCategory,
     approvePayment,
     rejectPayment,
     setFulfillment,

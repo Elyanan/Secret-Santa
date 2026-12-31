@@ -8,7 +8,7 @@
  *
  * Needs Google Chrome. Screenshots go to E2E_SHOTS if it is set.
  */
-import { randomFillSync } from "node:crypto";
+import { randomFillSync, randomUUID } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { chromium } from "playwright-core";
 
@@ -191,7 +191,8 @@ const suites = {
     const before = (await sql(mine)).length;
     const page = await open("/checkout", { cart: { "leather-card-holder": 2 } });
     for (const text of ["telebirr", "Commercial Bank of Ethiopia", "0911223344", "1234567890123"]) {
-      check(await page.getByText(text, { exact: false }).first().isVisible(), `payment details visible without a click: ${text}`);
+      const shown = page.getByText(text, { exact: false }).first().waitFor({ timeout: 5000 });
+      check(await shown.then(() => true, () => false), `payment details visible without a click: ${text}`);
     }
     check((await page.getByRole("button", { name: /^Copy/ }).count()) === 2, "each account has a copy button");
     await page.getByRole("button", { name: "Copy CBE account number" }).click();
@@ -353,6 +354,172 @@ const suites = {
     const adminToken = (await post("/auth/v1/token", { email: "admin@local.test", password: "local-test-only" })).access_token;
     const direct = await fetch(`${API}/rest/v1/products?id=eq.${id}`, { method: "DELETE", headers: { authorization: `Bearer ${adminToken}` } });
     check(direct.status === 403, "even an admin cannot bypass it with a direct delete", String(direct.status));
+  },
+
+  async photos() {
+    // Three real uploads for one gift, one for another.
+    const token = (await post("/auth/v1/token", { email: "admin@local.test", password: "local-test-only" })).access_token;
+    const headers = { authorization: `Bearer ${token}` };
+    const give = async (slug, count) => {
+      const [{ id }] = await sql("select id from products where slug = $1", [slug]);
+      for (let i = 0; i < count; i++) {
+        const path = `${id}/${randomUUID()}.png`;
+        const up = await fetch(`${API}/storage/v1/object/product-images/${path}`, { method: "POST", headers: { ...headers, "content-type": "image/png" }, body: png(80, 100) });
+        if (!up.ok) throw new Error(`upload: ${await up.text()}`);
+        await sql("insert into product_images (product_id, storage_path, is_primary, display_order) values ($1, $2, $3, $4)", [id, path, i === 0, i]);
+      }
+    };
+    await give("dainty-star-pendant", 3);
+    await give("silk-blend-scarf", 1);
+    // Refresh the cached homepage the way the admin pages do.
+    const admin = await open("/admin/login");
+    await admin.getByLabel("Email").fill("admin@local.test");
+    await admin.getByLabel("Password").fill("local-test-only");
+    await admin.getByRole("button", { name: "Sign in" }).click();
+    await admin.waitForURL((u) => !u.pathname.includes("login"), { timeout: 20000 });
+    check(await admin.evaluate(() => fetch("/api/admin/revalidate", { method: "POST" }).then((x) => x.ok)), "the shop is refreshed");
+    await admin.finish("sign-in");
+    const at = (track) => track.evaluate((e) => e.scrollLeft / e.clientWidth);
+    const reach = async (page, track, want, name) => {
+      const h = await track.elementHandle();
+      const ok = await page.waitForFunction(([e, n]) => Math.abs(e.scrollLeft / e.clientWidth - n) < 0.02, [h, want], { timeout: 5000 }).then(() => true, () => false);
+      check(ok, name, String(await at(track)));
+    };
+
+    let page = await open("/");
+    let card = page.locator("#gifts article", { hasText: "Dainty Star Pendant" });
+    let track = card.locator("[data-photo-track]");
+    check((await page.locator("#gifts [data-photo-track]").count()) === 1, "only the gift with several photos scrolls");
+    await card.scrollIntoViewIfNeeded();
+    await card.hover();
+    const next = card.getByRole("button", { name: "Next photo" });
+    await next.click();
+    await reach(page, track, 1, "the arrow shows the second photo");
+    check((await page.getByRole("dialog").count()) === 0, "without opening the details");
+    await page.waitForTimeout(300);
+    await page.shot("photos-card");
+    await next.evaluate((b) => (b.click(), b.click()));
+    await reach(page, track, 0, "two quick clicks go two photos on, back to the first");
+    await track.click();
+    const details = page.getByRole("dialog", { name: "Dainty Star Pendant" });
+    await details.waitFor();
+    check(true, "clicking a photo opens the details");
+    track = details.locator("[data-photo-track]");
+    await details.getByRole("button", { name: "Previous photo" }).click();
+    await reach(page, track, 2, "the details dialog scrolls through them too");
+    await page.waitForTimeout(400);
+    await page.shot("photos-details");
+    await page.finish("photos");
+
+    page = await open("/", { width: 390, height: 800 });
+    card = page.locator("#gifts article", { hasText: "Dainty Star Pendant" });
+    track = card.locator("[data-photo-track]");
+    await track.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(700);
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async (dx, dy) => {
+      const box = await track.boundingBox();
+      const x = box.x + box.width * (dx ? 0.85 : 0.5);
+      const y = box.y + box.height / 2;
+      const touch = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await touch("touchStart", [{ x, y }]);
+      for (let i = 1; i <= 12; i++) {
+        await touch("touchMove", [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }]);
+        await page.waitForTimeout(16);
+      }
+      await touch("touchEnd", []);
+    };
+    await swipe(-120, 0);
+    await reach(page, track, 1, "phone: a swipe moves to the next photo");
+    check((await page.getByRole("dialog").count()) === 0, "phone: a swipe does not open the details");
+    await page.shot("photos-phone");
+    const y = await page.evaluate(() => scrollY);
+    await swipe(0, -200);
+    await page.waitForTimeout(800); // let the momentum end, or the tap only stops it
+    check((await page.evaluate(() => scrollY)) > y + 100, "phone: the page still scrolls up and down from a photo");
+    await track.tap();
+    await page.getByRole("dialog", { name: "Dainty Star Pendant" }).waitFor();
+    check(true, "phone: a tap opens the details");
+    await page.waitForTimeout(400);
+    await page.shot("photos-phone-details");
+    await page.finish("photos on a phone");
+  },
+
+  async categories() {
+    const page = await open("/admin/categories");
+    await page.getByLabel("Email").fill("admin@local.test");
+    await page.getByLabel("Password").fill("local-test-only");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/admin/categories", { timeout: 20000 });
+    const names = async () => (await sql("select name from categories order by display_order, name")).map((c) => c.name);
+    const inCategory = async (name) => (await sql("select count(*)::int c from products p join categories c on c.id = p.category_id where c.name = $1", [name]))[0].c;
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    await button("Rename Watches").waitFor();
+    await page.shot("admin-categories");
+
+    const watches = await inCategory("Watches");
+    await button("Rename Watches").click();
+    let form = page.getByRole("dialog", { name: "Rename category" });
+    await form.getByLabel("Name").fill("perfumes");
+    await form.getByRole("button", { name: "Save name" }).click();
+    check(await form.getByText("There is already a category with that name").isVisible(), "a name already in use is refused");
+    await form.getByLabel("Name").fill("Timepieces");
+    await form.getByRole("button", { name: "Save name" }).click();
+    await button("Rename Timepieces").waitFor();
+    check((await inCategory("Timepieces")) === watches && watches > 0, "renaming keeps the products");
+
+    await button("Add category").click();
+    form = page.getByRole("dialog", { name: "Add category" });
+    await form.getByRole("button", { name: "Add category" }).click();
+    check(await form.getByText("Enter a category name").isVisible(), "an empty name is refused");
+    await form.getByLabel("Name").fill("Toys");
+    await form.getByRole("button", { name: "Add category" }).evaluate((b) => (b.click(), b.click()));
+    await button("Rename Toys").waitFor();
+    check((await names()).filter((n) => n === "Toys").length === 1 && (await names()).at(-1) === "Toys", "a new category is added once, at the end");
+    check(await button("Move Toys down").isDisabled(), "the last one cannot move further down");
+
+    await button("Move Perfumes up").click();
+    await page.waitForFunction(() => document.querySelector("main li p").textContent === "Perfumes");
+    check((await names()).slice(0, 2).join() === "Perfumes,Timepieces", "moving up changes the order", (await names()).join());
+
+    // Client-side navigation: the product form must know the new names at once.
+    await page.getByRole("link", { name: "Products", exact: true }).click();
+    await page.getByRole("button", { name: "Edit Nordic Minimalist Watch" }).first().click();
+    const select = page.getByRole("dialog", { name: "Edit product" }).getByLabel("Category");
+    check((await select.inputValue()) === "Timepieces" && (await select.innerText()).includes("Toys"), "the product form offers the edited categories");
+    await select.selectOption("Toys");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByText("Product saved.").waitFor();
+    check((await inCategory("Toys")) === 1, "a product can be put in a new category");
+    await page.getByRole("link", { name: "Categories", exact: true }).click();
+
+    const keychains = await inCategory("Keychains");
+    const accessories = await inCategory("Accessories");
+    await button("Delete Keychains").click();
+    const d = page.getByRole("alertdialog");
+    await d.getByLabel("Move products to").selectOption("Accessories");
+    await page.waitForTimeout(350);
+    await page.shot("admin-category-delete");
+    await d.getByRole("button", { name: "Move and delete" }).evaluate((b) => (b.click(), b.click()));
+    await page.getByText("Category deleted.").waitFor();
+    check(!(await names()).includes("Keychains") && (await inCategory("Accessories")) === accessories + keychains, "deleting moves its products instead of losing them");
+
+    await page.goto(BASE, { waitUntil: "load" });
+    await page.reload({ waitUntil: "load" });
+    const chips = await page.getByRole("group", { name: "Gift categories" }).getByRole("button").allInnerTexts();
+    check(chips.slice(0, 3).join() === "All gifts,Perfumes,Timepieces" && chips.at(-1) === "Toys" && !chips.includes("Keychains"), "the shop's filters follow at once", chips.join());
+    await page.getByRole("button", { name: "Toys", exact: true }).click();
+    check((await page.locator("#gifts article h3").allInnerTexts()).join() === "Nordic Minimalist Watch", "and the new filter works");
+    await page.finish("categories");
+
+    const [{ id }] = await sql("select id from categories where name = 'Toys'");
+    const call = (method, headers) => fetch(`${API}/rest/v1/categories?id=eq.${id}`, { method, headers, body: method === "PATCH" ? JSON.stringify({ name: "Hacked" }) : undefined });
+    const token = (await post("/auth/v1/token", { email: "outsider@local.test", password: "local-test-only" })).access_token;
+    for (const headers of [{}, { authorization: `Bearer ${token}` }]) for (const method of ["PATCH", "DELETE"]) await call(method, headers);
+    check((await names()).includes("Toys"), "visitors and non-admins cannot change categories");
+    const admin = (await post("/auth/v1/token", { email: "admin@local.test", password: "local-test-only" })).access_token;
+    await call("DELETE", { authorization: `Bearer ${admin}` });
+    check((await names()).includes("Toys"), "the database refuses to delete a category still in use");
   },
 
   async layout() {

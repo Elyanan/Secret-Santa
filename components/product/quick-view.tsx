@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { ProductImage } from "./product-image";
+import { ProductPhotos } from "./product-photos";
 import { SurpriseReveal } from "./surprise-reveal";
 import { useCart } from "@/components/cart/cart-context";
 import { flyToCart } from "@/lib/fly-to-cart";
@@ -58,7 +59,7 @@ export function QuickView({
     <Dialog open={open} onClose={onClose} label={product.name} size="xl">
       <div className="grid md:grid-cols-2">
         <div ref={picture} className="relative">
-          <ProductImage
+          <ProductPhotos
             key={product.id}
             product={product}
             priority

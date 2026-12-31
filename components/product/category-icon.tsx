@@ -10,9 +10,9 @@ import {
   SprayCan,
   Watch,
 } from "lucide-react";
-import type { ProductCategory } from "@/lib/types";
 
-export const CATEGORY_ICONS: Record<ProductCategory, LucideIcon> = {
+/** Categories an administrator adds or renames fall back to a gift. */
+export const CATEGORY_ICONS: Partial<Record<string, LucideIcon>> = {
   Watches: Watch,
   Perfumes: SprayCan,
   Bracelets: Sparkles,

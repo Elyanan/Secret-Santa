@@ -14,29 +14,6 @@ export type Grade = "Grade 9" | "Grade 10" | "Grade 11" | "Grade 12";
 
 export const GRADES: Grade[] = ["Grade 9", "Grade 10", "Grade 11", "Grade 12"];
 
-export type ProductCategory =
-  | "Watches"
-  | "Perfumes"
-  | "Bracelets"
-  | "Necklaces"
-  | "Accessories"
-  | "Chocolates"
-  | "Stationery"
-  | "Keychains"
-  | "Gift Sets";
-
-export const PRODUCT_CATEGORIES: ProductCategory[] = [
-  "Watches",
-  "Perfumes",
-  "Bracelets",
-  "Necklaces",
-  "Accessories",
-  "Chocolates",
-  "Stationery",
-  "Keychains",
-  "Gift Sets",
-];
-
 export interface ProductImage {
   /** product_images row id (admin only). */
   id?: string;
@@ -56,7 +33,8 @@ export interface Product {
   /** Price in integer minor units (santim). 100 = 1.00 ETB. */
   price: number;
   description: string;
-  category: ProductCategory;
+  /** Category name. Categories are managed in Admin > Categories. */
+  category: string;
   /**
    * Primary photograph URL. When absent, the UI renders an elegant
    * category-based placeholder.

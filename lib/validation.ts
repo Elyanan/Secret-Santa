@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { GRADES, PRODUCT_CATEGORIES, requiresSection } from "@/lib/types";
+import { GRADES, requiresSection } from "@/lib/types";
 import { isValidEthiopianPhone } from "@/lib/utils";
 
 // The site's Content-Security-Policy forbids eval, which zod otherwise tries.
@@ -99,9 +99,7 @@ export const productFormSchema = z.object({
       z.minLength(2, "Enter a product name"),
       z.maxLength(80, "That name is too long"),
     ),
-  category: z.enum(PRODUCT_CATEGORIES as [string, ...string[]], {
-    error: "Choose a category",
-  }),
+  category: z.string().check(z.minLength(1, "Choose a category")),
   price: z
     .number({ error: "Enter a price" })
     .check(
@@ -129,6 +127,16 @@ export const productFormSchema = z.object({
 });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
+
+// --- Admin: category form ------------------------------------------------
+export const MAX_CATEGORY_NAME = 30;
+export const categoryNameSchema = z
+  .string()
+  .check(
+    z.trim(),
+    z.minLength(2, "Enter a category name"),
+    z.maxLength(MAX_CATEGORY_NAME, "That name is too long"),
+  );
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
